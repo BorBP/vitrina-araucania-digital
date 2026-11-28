@@ -12,3 +12,6 @@ supabase/.temp/
 supabase/.branches/
 logs/
 
+
+.vercel
+.env*
