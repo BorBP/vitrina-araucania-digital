@@ -1,23 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowDown,
-  ArrowRight,
-  Bookmark,
-  ShoppingBasket,
-  CircleHelp,
-  Coffee,
-  Gem,
-  Layers,
-  Music2,
-  Scissors,
-  MapPin,
-  ShoppingBag,
-  Sparkles,
-  Sprout,
-  TrendingUp,
-} from "lucide-react";
+import { ArrowRight, CircleHelp, ShoppingBag, Star } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { api, emit } from "@/lib/client";
 import {
@@ -28,43 +12,17 @@ import {
 } from "@/lib/types";
 import { useStore } from "./shell";
 
-const categoryIcons = [
-  Layers,
-  Gem,
-  Coffee,
-  Sprout,
-  Scissors,
-  ShoppingBasket,
-  Music2,
-  Bookmark,
-];
-export function CategoryIcon({
-  index,
-  size = 24,
-}: {
-  index: number;
-  size?: number;
-}) {
-  const Icon = categoryIcons[index % categoryIcons.length];
-  return <Icon size={size} strokeWidth={1.55} aria-hidden="true" />;
-}
 export function CategoryCards({ categories }: { categories: Category[] }) {
   return (
     <div className="category-grid">
-      {categories.map((cat, index) => (
+      {categories.map((cat) => (
         <Link
           key={cat.id}
           href={"/locales?sector=" + encodeURIComponent(cat.name)}
-          className="category-card"
-          style={{ "--category": cat.color } as React.CSSProperties}
+          className="department-card"
         >
-          <span className="category-icon">
-            <CategoryIcon index={index} />
-          </span>
-          <span>
-            <strong>{cat.name}</strong>
-          </span>
-          <ArrowRight size={16} className="category-arrow" />
+          <img src={"/fotos/rubro-" + cat.slug + ".webp"} alt="" width="240" height="156" />
+          <span>{cat.name} <ArrowRight size={14} aria-hidden="true" /></span>
         </Link>
       ))}
     </div>
@@ -99,6 +57,7 @@ export function ProductCard({
         () => {},
       );
   };
+  const detail = p.images.find((src) => src !== p.image);
   return (
     <article className="product-card" ref={card}>
       <Link
@@ -106,14 +65,16 @@ export function ProductCard({
         onClick={click}
         className="product-image"
       >
-        <img src={p.image} alt={p.name} loading="lazy" />
+        <img src={p.image} alt={p.name} loading="lazy" width="640" height="640" />
+        {detail && (
+          <img className="product-hover" src={detail} alt="" loading="lazy" width="640" height="640" />
+        )}
         {p.stock > 0 && p.stock <= 3 && (
-          <span className="badge scarcity">Quedan {p.stock}</span>
+          <span className="badge scarcity">Últimas unidades</span>
         )}
         {p.stock === 0 && <span className="badge">Agotado</span>}
       </Link>
       <div className="product-card-body">
-        <small className="product-category">{p.category.name}</small>
         <Link
           href={"/producto/" + p.slug}
           onClick={click}
@@ -121,9 +82,16 @@ export function ProductCard({
         >
           {p.name}
         </Link>
-        <span className="piece-location">
-          <MapPin size={13} /> Local {p.seller.local_number} · {p.seller.name}
-        </span>
+        <Link className="piece-location" href={"/locales/" + p.seller_id}>
+          Local {p.seller.local_number} · {p.seller.name}
+        </Link>
+        {p.rating_count > 0 && (
+          <span className="piece-rating" aria-label={p.recent_rating.toFixed(1) + " de 5 estrellas, " + p.rating_count + " valoraciones"}>
+            <Star size={13} aria-hidden="true" />
+            {p.recent_rating.toLocaleString("es-CL", { maximumFractionDigits: 1 })}
+            <span>({p.rating_count})</span>
+          </span>
+        )}
         <div className="piece-price">
           <strong>{clp(p.price)}</strong>
           {p.reference_price !== null && (
@@ -179,31 +147,17 @@ export function ProductGrid({ products }: { products: Product[] }) {
   );
 }
 export function SectionHeading({
-  icon,
-  label,
   title,
   action,
   href,
 }: {
-  icon?: "sparkles" | "trend" | "down";
-  label?: string;
   title: string;
   action?: string;
   href?: string;
 }) {
-  const Icon =
-    icon === "sparkles" ? Sparkles : icon === "trend" ? TrendingUp : ArrowDown;
   return (
     <div className="section-heading">
-      <div>
-        {label && (
-          <p className="eyebrow">
-            {icon && <Icon size={15} />}
-            {label}
-          </p>
-        )}
-        <h2>{title}</h2>
-      </div>
+      <h2>{title}</h2>
       {action && href && (
         <Link className="arrow-link" href={href}>
           {action} <ArrowRight size={17} />

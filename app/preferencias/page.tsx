@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Suspense, useState } from "react";
-import { CategoryIcon } from "@/components/products";
 import { ErrorState, Loading } from "@/components/shell";
 import { api, useResource } from "@/lib/client";
 import type { Category } from "@/lib/types";
@@ -38,9 +37,6 @@ function InterestForm() {
           : "Volver a la vitrina"}
       </Link>
       <div className="page-heading">
-        <p className="eyebrow">
-          <Sparkles size={16} /> RECOMENDACIONES
-        </p>
         <h1>Elige tus intereses</h1>
         <p>
           Selecciona las categorías que te gustaría ver en la portada. Puedes
@@ -54,13 +50,12 @@ function InterestForm() {
       ) : (
         <>
           <div className="preference-grid">
-            {data.categories.map((cat, index) => (
+            {data.categories.map((cat) => (
               <button
                 type="button"
                 key={cat.id}
                 aria-pressed={selected.includes(cat.id)}
                 className="category-card"
-                style={{ "--category": cat.color } as React.CSSProperties}
                 onClick={() =>
                   setSelection(
                     selected.includes(cat.id)
@@ -69,9 +64,6 @@ function InterestForm() {
                   )
                 }
               >
-                <span className="category-icon">
-                  <CategoryIcon index={index} />
-                </span>
                 <span>
                   <strong>{cat.name}</strong>
                   <small>{cat.description}</small>

@@ -26,8 +26,10 @@ export function LocalCard({ local }: { local: Seller }) {
       >
         <img
           src={local.image}
-          alt={"Ilustración del Local " + local.local_number}
+          alt={"Fotografía de referencia del rubro " + local.sector}
           loading="lazy"
+          width="800"
+          height="500"
         />
         <span className="local-number">Local {local.local_number}</span>
       </Link>

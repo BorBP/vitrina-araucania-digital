@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Landmark, Map, Search } from "lucide-react";
+import { Landmark, Search } from "lucide-react";
 import { Suspense } from "react";
 import { LocalCard } from "@/components/locales";
 import { ErrorState, Loading } from "@/components/shell";
@@ -38,13 +38,9 @@ function Locales() {
         <Link href="/">Inicio</Link> / <span>Locales</span>
       </p>
       <div className="page-heading">
-        <p className="eyebrow">
-          <Map size={17} /> MERCADO DE TEMUCO
-        </p>
         <h1>Recorre los locales</h1>
         <p>
-          Elige un pasillo por rubro y entra a un local para conocer su historia
-          y sus piezas.
+          Conoce los oficios, las historias y las piezas de cada local de la vitrina del Mercado de Temuco.
         </p>
       </div>
       <div className="surface local-filters">

@@ -11,7 +11,7 @@ import {
   CirclePlus,
   Package,
   Pencil,
-  Sparkles,
+  FilePenLine,
   Store,
   X,
 } from "lucide-react";
@@ -97,8 +97,9 @@ export default function SellerPage() {
       ) : !data ? (
         <Loading />
       ) : (
-        <>
-          <div className="panel-tabs" aria-label="Secciones del vendedor">
+        <div className="dashboard-layout">
+          <aside className="dashboard-sidebar" aria-label="Secciones del vendedor">
+            <p>{data.seller.name}</p>
             {tabs.map(([name, label, Icon]) => (
               <button
                 key={name}
@@ -116,7 +117,8 @@ export default function SellerPage() {
             <Link className="arrow-link" href={"/locales/" + data.seller.id}>
               Ver mi vitrina <ArrowRight size={16} />
             </Link>
-          </div>
+          </aside>
+          <div className="dashboard-body">
           {failed && <ErrorState text={failed} />}
           {tab === "inventory" && (
             <>
@@ -256,7 +258,8 @@ export default function SellerPage() {
             </>
           )}
           {tab === "sales" && <Sales orders={data.orders} />}
-        </>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -440,7 +443,7 @@ function ProductForm({
           disabled={Boolean(working)}
           onClick={generate}
         >
-          <Sparkles size={16} />{" "}
+          <FilePenLine size={16} />{" "}
           {working === "description"
             ? "Preparando borrador…"
             : "Generar descripción"}

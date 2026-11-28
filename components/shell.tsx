@@ -11,7 +11,7 @@ import {
   MapPin,
   Search,
   ShoppingBag,
-  Sparkles,
+  MessageCircle,
   UserRound,
   X,
 } from "lucide-react";
@@ -44,13 +44,24 @@ type Store = {
   refreshUser: () => Promise<void>;
   notify: (text: string) => void;
 };
+const departments = [
+  ["textiles", "Textiles y lana"],
+  ["plateria", "Platería mapuche"],
+  ["ceramica", "Cerámica"],
+  ["madera", "Madera"],
+  ["cuero", "Cuero"],
+  ["cesteria", "Cestería"],
+  ["instrumentos", "Instrumentos"],
+  ["recuerdos", "Recuerdos"],
+] as const;
+
 const StoreContext = createContext<Store | null>(null);
 export const useStore = () => useContext(StoreContext)!;
 
 export function Logo() {
   return (
     <Link href="/" className="brand" aria-label="Vitrina Araucanía, inicio">
-      <img src="/icon.svg" alt="" width="41" height="41" />
+      <img src="/icon.svg" alt="" width="36" height="36" />
       <span>
         Vitrina <strong>Araucanía</strong>
       </span>
@@ -76,7 +87,17 @@ export function StoreShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refreshUser().catch(() => setSession({ user: null, demo: false }));
     try {
-      setCart(JSON.parse(localStorage.getItem("va-cart") ?? "[]"));
+      const saved: CartLine[] = JSON.parse(localStorage.getItem("va-cart") ?? "[]");
+      const photo = (url: string) =>
+        url.replace(/^\/art\/(pieza-\d+(?:-detalle)?)\.svg$/, "/fotos/$1.webp");
+      setCart(saved.map((line) => ({
+        ...line,
+        product: {
+          ...line.product,
+          image: photo(line.product.image),
+          images: line.product.images.map(photo),
+        },
+      })));
     } catch {
       setCart([]);
     }
@@ -94,7 +115,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
               ...line,
               product: {
                 ...line.product,
-                image: "/art/pieza-6.svg",
+                image: "/fotos/rubro-ceramica.webp",
                 images: [],
               },
             }
@@ -211,7 +232,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
           <form className="market-search" role="search" onSubmit={search}>
             <input
               aria-label="Buscar en la vitrina"
-              placeholder="Busca productos, locales y más"
+              placeholder="Busca piezas, materiales o locales"
               value={q}
               onChange={(event) => setQ(event.target.value)}
             />
@@ -226,37 +247,33 @@ export function StoreShell({ children }: { children: ReactNode }) {
               aria-label={user ? "Mi cuenta" : "Iniciar sesión"}
               title={user ? user.name : "Iniciar sesión"}
             >
-              <UserRound size={21} />
+              <UserRound size={20} />
+              <span className="tool-label">Mi cuenta</span>
             </Link>
             <Link
               className="icon-button cart-icon"
               href="/carrito"
               aria-label={"Carrito, " + bagCount + " productos"}
             >
-              <ShoppingBag size={21} />
-              {bagCount > 0 && <span>{bagCount}</span>}
+              <ShoppingBag size={20} />
+              <span className="tool-label">Carrito</span>
+              <span className="cart-count" aria-hidden="true">{bagCount}</span>
             </Link>
           </div>
         </div>
         <div className="market-navline">
           <div className="wrap market-nav-wrap">
-            <div className="market-region">
-              <MapPin size={17} /> <span>La Araucanía, Chile</span>
-            </div>
             <nav className="market-nav" aria-label="Navegación principal">
-              <Link
-                href="/locales"
-                aria-current={pathname === "/locales" ? "page" : undefined}
-              >
-                Recorre los locales
+              <Link href="/catalogo" aria-current={pathname === "/catalogo" ? "page" : undefined}>
+                Todo el catálogo
               </Link>
-              <Link
-                href="/catalogo"
-                aria-current={pathname === "/catalogo" ? "page" : undefined}
-              >
-                Catálogo
-              </Link>
+              {departments.map(([id, name]) => (
+                <Link key={id} href={"/catalogo?category=" + id}>{name}</Link>
+              ))}
             </nav>
+            <Link className="market-region" href="/locales" aria-current={pathname.startsWith("/locales") ? "page" : undefined}>
+              <MapPin size={16} /> Locales del Mercado
+            </Link>
           </div>
         </div>
       </header>
@@ -265,12 +282,36 @@ export function StoreShell({ children }: { children: ReactNode }) {
         <div className="wrap footer-main">
           <div>
             <Logo />
-            <p>Artesanía y oficios de La Araucanía, Chile.</p>
+            <p>Artesanía y oficios de La Araucanía.</p>
+            <p className="footer-location"><MapPin size={15} /> Temuco, Chile</p>
           </div>
-          <nav aria-label="Más información">
-            <Link href="/locales">Locales</Link>
-            <Link href="/privacidad">Privacidad</Link>
+          <nav className="footer-links" aria-label="Enlaces de la tienda">
+            <div>
+              <strong>Comprar</strong>
+              <Link href="/catalogo">Catálogo</Link>
+              <Link href="/locales">Locales del Mercado</Link>
+            </div>
+            <div>
+              <strong>Vende con nosotros</strong>
+              <Link href="/vendedor">Panel del vendedor</Link>
+            </div>
+            <div>
+              <strong>Ayuda</strong>
+              <Link href="/pedidos">Mis pedidos</Link>
+              {!isPanel && <button type="button" onClick={() => setOpen(true)}>Ayuda de compra</button>}
+            </div>
+            <div>
+              <strong>Información legal</strong>
+              <Link href="/privacidad">Privacidad</Link>
+              <Link href="/creditos">Créditos fotográficos</Link>
+            </div>
           </nav>
+        </div>
+        <div className="wrap footer-bottom">
+          <small>Vitrina Araucanía · Proyecto INACAP</small>
+          <div className="payment-marks" aria-label="Medios de pago en el prototipo">
+            <span>Webpay</span><span>Mercado Pago</span>
+          </div>
         </div>
         {user && (
           <div className="wrap footer-session">
@@ -296,12 +337,12 @@ export function StoreShell({ children }: { children: ReactNode }) {
           <Assistant onClose={() => setOpen(false)} />
         ) : (
           <button
-            className="button primary chat-launcher"
+            className="chat-launcher"
             type="button"
             aria-label="Abrir asistente de compras"
             onClick={() => setOpen(true)}
           >
-            <Sparkles size={18} /> <span>Ayuda de compra</span>
+            <MessageCircle size={19} /> <span>Ayuda de compra</span>
           </button>
         ))}
       {notice && (
@@ -347,7 +388,7 @@ function Assistant({ onClose }: { onClose: () => void }) {
     <section className="chat" aria-label="Asistente de compras">
       <header>
         <div>
-          <Sparkles size={19} /> <strong>Asistente de compras</strong>
+          <MessageCircle size={19} /> <strong>Asistente de compras</strong>
         </div>
         <button
           className="icon-button"

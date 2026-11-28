@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import {
   ArrowRight,
   Facebook,
+  ChevronDown,
   Link2,
   MapPin,
   MessageCircle,
@@ -73,7 +74,8 @@ function ProductDetail({
   const [count, setCount] = useState(1);
   const [share, setShare] = useState(false);
   const { add, notify, cart } = useStore();
-  const activeImage = p.images[image] ?? p.image;
+  const images = [...new Set([p.image, ...p.images])];
+  const activeImage = images[image] ?? p.image;
   const remaining =
     p.stock - (cart.find((line) => line.product.id === p.id)?.quantity ?? 0);
   const sharedUrl =
@@ -97,9 +99,9 @@ function ProductDetail({
             src={activeImage}
             alt={p.name + (image ? ", detalle" : "")}
           />
-          {p.images.length > 1 && (
+          {images.length > 1 && (
             <div className="gallery-thumbs">
-              {p.images.map((src, index) => (
+              {images.map((src, index) => (
                 <button
                   type="button"
                   key={src}
@@ -112,10 +114,31 @@ function ProductDetail({
               ))}
             </div>
           )}
+          <div className="product-information">
+            <details open>
+              <summary>Descripción <ChevronDown size={17} /></summary>
+              <p>{p.description}</p>
+            </details>
+            <details>
+              <summary>Materiales <ChevronDown size={17} /></summary>
+              <p>{p.material}</p>
+            </details>
+            <details>
+              <summary>Despacho y retiro <ChevronDown size={17} /></summary>
+              <p>Despacho a todo Chile. El envío es gratis para compras sobre {clp(SHIPPING_THRESHOLD)} por local. También puedes coordinar el retiro con el local.</p>
+            </details>
+            <details>
+              <summary>Reseñas ({p.rating_count}) <ChevronDown size={17} /></summary>
+              <p>{p.rating_count
+                ? "Promedio de valoraciones recientes: " + p.recent_rating.toLocaleString("es-CL", { maximumFractionDigits: 1 }) + " de 5."
+                : "Esta pieza aún no tiene valoraciones recientes."}</p>
+              <Link className="arrow-link" href="/pedidos">Valorar una compra <ArrowRight size={15} /></Link>
+            </details>
+          </div>
         </section>
-        <section className="detail-copy">
+        <section className="detail-copy" aria-label="Información de compra">
           <p className="eyebrow">
-            {p.category.name} · {p.material}
+            {p.category.name}
           </p>
           <h1>{p.name}</h1>
           <Link className="shop-link" href={"/locales/" + p.seller_id}>
@@ -142,7 +165,6 @@ function ProductDetail({
                 : "valoraciones recientes"}
             </p>
           )}
-          <p className="description">{p.description}</p>
           <p className={p.stock > 0 && p.stock <= 3 ? "signal low" : "signal"}>
             <PackageCheck size={18} />{" "}
             {!p.stock
@@ -252,24 +274,10 @@ function ProductDetail({
           )}
         </section>
       </div>
-      {recommended.length > 0 && (
-        <section className="section product-recommendations">
-          <SectionHeading title="Recomendado para ti" />
-          <div className="product-grid">
-            {recommended.map((entry) => (
-              <ProductCard
-                key={entry.product.id}
-                product={entry.product}
-                recommendation={entry}
-              />
-            ))}
-          </div>
-        </section>
-      )}
       <section className="detail-story">
         <img
           src={p.seller.image}
-          alt={"Ilustración del local " + p.seller.name}
+          alt={"Fotografía de referencia del rubro " + p.seller.sector}
         />
         <div>
           <p className="eyebrow">
@@ -285,6 +293,20 @@ function ProductDetail({
           </Link>
         </div>
       </section>
+      {recommended.length > 0 && (
+        <section className="section product-recommendations">
+          <SectionHeading title="Recomendado para ti" />
+          <div className="product-grid">
+            {recommended.map((entry) => (
+              <ProductCard
+                key={entry.product.id}
+                product={entry.product}
+                recommendation={entry}
+              />
+            ))}
+          </div>
+        </section>
+      )}
       {similar.length > 0 && (
         <section className="section">
           <SectionHeading title="Similares" />

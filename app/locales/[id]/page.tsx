@@ -32,25 +32,25 @@ export default function LocalProfile() {
         <Loading />
       ) : (
         <>
-          <section className="detail-story artisan-profile">
+          <section className="artisan-profile" aria-label="Presentación del local">
             <img
               src={local.image}
-              alt={"Ilustración del Local " + local.local_number}
+              alt={"Fotografía de referencia del rubro " + local.sector}
+              width="900"
+              height="560"
             />
             <div>
-              <p className="eyebrow">
-                <MapPin size={17} /> Local {local.local_number} · {local.sector}{" "}
-                · {local.commune}
-              </p>
+              <p className="eyebrow">Local {local.local_number} · {local.sector}</p>
               <h1>{local.name}</h1>
-              <p>
-                <LocalBadge local={local} />
-              </p>
-              <h2>Historia del local</h2>
-              <p>{local.story}</p>
+              <p className="local-place"><MapPin size={16} /> {local.commune}</p>
+              <p><LocalBadge local={local} /></p>
+              <div className="local-story">
+                <h2>Historia del local</h2>
+                <p>{local.story}</p>
+              </div>
               {local.is_demo && (
                 <p className="local-context">
-                  Nombre, número e historia creados para este prototipo.
+                  Nombre, número e historia ficticios. Fotografía referencial.
                 </p>
               )}
             </div>

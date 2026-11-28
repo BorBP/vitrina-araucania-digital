@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Landmark } from "lucide-react";
+import { ArrowRight, CreditCard, MapPin, ShieldCheck, Truck } from "lucide-react";
 import { LocalCard } from "@/components/locales";
 import {
   CategoryCards,
@@ -27,30 +27,31 @@ export default function Home() {
       <section className="wrap market-banner">
         <div className="market-hero">
           <div className="market-hero-copy">
-            <p className="eyebrow">
-              <Landmark size={16} /> Mercado de Temuco
-            </p>
-            <h1>
-              Artesanía de
-              <br />
-              La Araucanía
-            </h1>
-            <p>
-              Una vitrina digital para los locales de artesanía del Mercado
-              Municipal de Temuco, tras el incendio de 2016.
-            </p>
-            <Link href="/locales" className="button primary">
-              Recorre los locales <ArrowRight size={17} />
-            </Link>
+            <p className="eyebrow">Mercado Municipal de Temuco</p>
+            <h1>Artesanía de<br className="hero-break" /> La Araucanía</h1>
+            <p>Recorre los oficios del Mercado de Temuco en una vitrina que recupera la memoria de sus locales tras el incendio de 2016.</p>
+            <div className="actions">
+              <Link href="/catalogo" className="button primary">
+                Explorar catálogo <ArrowRight size={17} />
+              </Link>
+              <Link href="/locales" className="arrow-link">Conocer los locales</Link>
+            </div>
           </div>
           <img
-            src="/art/portada-mercado.svg"
-            width="720"
-            height="550"
-            alt="Ilustración de locales con tejidos, platería y cestería en un pasillo de mercado"
+            src="/fotos/portada-mercado.webp"
+            width="1200"
+            height="680"
+            fetchPriority="high"
+            alt="Artesanía del sur de Chile"
           />
         </div>
       </section>
+      <ul className="wrap trust-bar" aria-label="Opciones de compra">
+        <li><CreditCard size={21} /><div><strong>Medios de pago</strong><span>Webpay y Mercado Pago</span></div></li>
+        <li><Truck size={21} /><div><strong>Despacho a todo Chile</strong><span>Chilexpress y Starken</span></div></li>
+        <li><MapPin size={21} /><div><strong>Retiro en Temuco</strong><span>Disponible según el local</span></div></li>
+        <li><ShieldCheck size={21} /><div><strong>Compra protegida</strong><span>Pagos simulados en el prototipo</span></div></li>
+      </ul>
       {error ? (
         <div className="wrap section">
           <ErrorState text={error} />
@@ -82,7 +83,7 @@ export default function Home() {
               href="/locales?historical=1"
             />
             <p className="local-context">
-              Los locales y sus historias son ejemplos ficticios.
+              Relatos de muestra inspirados en el Mercado Municipal de Temuco.
             </p>
             <div className="seller-grid">
               {data.sellers.slice(0, 3).map((local) => (

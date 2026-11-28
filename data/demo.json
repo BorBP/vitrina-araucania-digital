@@ -65,7 +65,7 @@
       "artisan": "Equipo del local",
       "commune": "Temuco",
       "story": "En este relato ficticio, el local abrió en 1985 en el puesto 34 del Mercado de Temuco. Este local de Temuco empezó con un telar familiar. Su vitrina reúne tejidos en pequeñas series y tonos inspirados en el bosque después de la lluvia.",
-      "image": "/art/taller-1.svg",
+      "image": "/fotos/local-1.webp",
       "featured": true,
       "origen": "ex_locatario_mercado",
       "local_number": 34,
@@ -80,7 +80,7 @@
       "artisan": "Equipo del local",
       "commune": "Villarrica",
       "story": "En este relato ficticio, el local abrió en 1992 en el puesto 18 del Mercado de Temuco. El equipo trabaja la arcilla en un taller cerca del lago. Sus formas y esmaltes recuerdan la orilla húmeda y la arena volcánica.",
-      "image": "/art/taller-2.svg",
+      "image": "/fotos/local-2.webp",
       "featured": true,
       "origen": "ex_locatario_mercado",
       "local_number": 18,
@@ -95,7 +95,7 @@
       "artisan": "Equipo del local",
       "commune": "Nueva Imperial",
       "story": "En este relato ficticio, el local abrió en 1978 en el puesto 22 del Mercado de Temuco. La orfebrería del local nace de aprendizajes de taller en Nueva Imperial. Sus piezas de plata se dibujan antes de tomar forma a mano.",
-      "image": "/art/taller-3.svg",
+      "image": "/fotos/local-3.webp",
       "featured": true,
       "origen": "ex_locatario_mercado",
       "local_number": 22,
@@ -110,7 +110,7 @@
       "artisan": "Equipo del local",
       "commune": "Pucón",
       "story": "En este relato ficticio, el local abrió en 1998 en el puesto 57 del Mercado de Temuco. El taller selecciona madera recuperada y sigue la veta para dar forma a cada objeto. Sus piezas se pulen y terminan a mano en Pucón.",
-      "image": "/art/taller-4.svg",
+      "image": "/fotos/local-4.webp",
       "featured": true,
       "origen": "ex_locatario_mercado",
       "local_number": 57,
@@ -125,7 +125,7 @@
       "artisan": "Equipo del local",
       "commune": "Curarrehue",
       "story": "En este relato ficticio, el local abrió en 2003 en el puesto 71 del Mercado de Temuco. Patrones de corte sencillo y costuras a la vista distinguen sus piezas. El taller confecciona en series pequeñas para aprovechar cada retazo.",
-      "image": "/art/taller-5.svg",
+      "image": "/fotos/local-5.webp",
       "featured": true,
       "origen": "ex_locatario_mercado",
       "local_number": 71,
@@ -140,7 +140,7 @@
       "artisan": "Equipo del local",
       "commune": "Angol",
       "story": "En este relato ficticio, el local abrió en 1989 en el puesto 43 del Mercado de Temuco. Este local volvió a las tramas abiertas y los tonos de la tierra en sus piezas para el hogar. Combina fibras vegetales con terminaciones a mano.",
-      "image": "/art/taller-6.svg",
+      "image": "/fotos/local-6.webp",
       "featured": true,
       "origen": "ex_locatario_mercado",
       "local_number": 43,
@@ -155,7 +155,7 @@
       "artisan": "Equipo del local",
       "commune": "Lonquimay",
       "story": "El taller teje en las tardes frías de la cordillera. El relieve de cada pieza refleja el ritmo con que se preparan y combinan las hebras.",
-      "image": "/art/taller-7.svg",
+      "image": "/fotos/local-7.webp",
       "featured": false,
       "origen": "artesano_regional",
       "local_number": 107,
@@ -170,7 +170,7 @@
       "artisan": "Equipo del local",
       "commune": "Padre Las Casas",
       "story": "Cada hornada sirve para probar mezclas de arcilla y esmaltes. Las piezas conservan pequeñas marcas del trabajo a mano.",
-      "image": "/art/taller-8.svg",
+      "image": "/fotos/local-8.webp",
       "featured": false,
       "origen": "artesano_regional",
       "local_number": 108,
@@ -185,7 +185,7 @@
       "artisan": "Equipo del local",
       "commune": "Carahue",
       "story": "En este taller se martilla, repuja y pule la plata. Algunos relieves se inspiran en los bordes del río Imperial.",
-      "image": "/art/taller-9.svg",
+      "image": "/fotos/local-9.webp",
       "featured": false,
       "origen": "artesano_regional",
       "local_number": 109,
@@ -200,7 +200,7 @@
       "artisan": "Equipo del local",
       "commune": "Pitrufquén",
       "story": "El taller trabaja con recortes de madera de la zona. Transforma esa materia prima en utensilios, tallados y objetos para la mesa.",
-      "image": "/art/taller-10.svg",
+      "image": "/fotos/local-10.webp",
       "featured": false,
       "origen": "artesano_regional",
       "local_number": 110,
@@ -215,7 +215,7 @@
       "artisan": "Equipo del local",
       "commune": "Vilcún",
       "story": "El equipo talla y ensambla instrumentos pequeños. Cada pieza se prueba en el taller para ajustar su sonido.",
-      "image": "/art/taller-11.svg",
+      "image": "/fotos/local-11.webp",
       "featured": false,
       "origen": "artesano_regional",
       "local_number": 111,
@@ -230,7 +230,7 @@
       "artisan": "Equipo del local",
       "commune": "Saavedra",
       "story": "Este local crea recuerdos en series cortas. Sus motivos nacen de recorridos por la costa, el lago y las ferias de la región.",
-      "image": "/art/taller-12.svg",
+      "image": "/fotos/local-12.webp",
       "featured": false,
       "origen": "artesano_regional",
       "local_number": 112,
@@ -251,12 +251,12 @@
       "price": 32900,
       "reference_price": null,
       "stock": 3,
-      "image": "/art/pieza-1.svg",
+      "image": "/fotos/pieza-1.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-1.svg",
-        "/art/pieza-1-detalle.svg"
+        "/fotos/pieza-1.webp",
+        "/fotos/pieza-1-detalle.webp"
       ]
     },
     {
@@ -270,12 +270,12 @@
       "price": 18900,
       "reference_price": null,
       "stock": 20,
-      "image": "/art/pieza-2.svg",
+      "image": "/fotos/pieza-2.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-2.svg",
-        "/art/pieza-2-detalle.svg"
+        "/fotos/pieza-2.webp",
+        "/fotos/pieza-2-detalle.webp"
       ]
     },
     {
@@ -289,12 +289,12 @@
       "price": 14900,
       "reference_price": null,
       "stock": 11,
-      "image": "/art/pieza-3.svg",
+      "image": "/fotos/pieza-3.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-3.svg",
-        "/art/pieza-3-detalle.svg"
+        "/fotos/pieza-3.webp",
+        "/fotos/pieza-3-detalle.webp"
       ]
     },
     {
@@ -308,12 +308,12 @@
       "price": 21900,
       "reference_price": null,
       "stock": 18,
-      "image": "/art/pieza-4.svg",
+      "image": "/fotos/pieza-4.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-4.svg",
-        "/art/pieza-4-detalle.svg"
+        "/fotos/pieza-4.webp",
+        "/fotos/pieza-4-detalle.webp"
       ]
     },
     {
@@ -327,12 +327,12 @@
       "price": 42900,
       "reference_price": null,
       "stock": 9,
-      "image": "/art/pieza-5.svg",
+      "image": "/fotos/pieza-5.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-5.svg",
-        "/art/pieza-5-detalle.svg"
+        "/fotos/pieza-5.webp",
+        "/fotos/pieza-5-detalle.webp"
       ]
     },
     {
@@ -346,12 +346,12 @@
       "price": 26900,
       "reference_price": 29900,
       "stock": 3,
-      "image": "/art/pieza-6.svg",
+      "image": "/fotos/pieza-6.webp",
       "active": true,
       "model_url": "/modelos/jarron-volcan.glb",
       "images": [
-        "/art/pieza-6.svg",
-        "/art/pieza-6-detalle.svg"
+        "/fotos/pieza-6.webp",
+        "/fotos/pieza-6-detalle.webp"
       ]
     },
     {
@@ -365,12 +365,12 @@
       "price": 13900,
       "reference_price": 15900,
       "stock": 7,
-      "image": "/art/pieza-7.svg",
+      "image": "/fotos/pieza-7.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-7.svg",
-        "/art/pieza-7-detalle.svg"
+        "/fotos/pieza-7.webp",
+        "/fotos/pieza-7-detalle.webp"
       ]
     },
     {
@@ -384,12 +384,12 @@
       "price": 11900,
       "reference_price": null,
       "stock": 14,
-      "image": "/art/pieza-8.svg",
+      "image": "/fotos/pieza-8.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-8.svg",
-        "/art/pieza-8-detalle.svg"
+        "/fotos/pieza-8.webp",
+        "/fotos/pieza-8-detalle.webp"
       ]
     },
     {
@@ -403,12 +403,12 @@
       "price": 15900,
       "reference_price": null,
       "stock": 21,
-      "image": "/art/pieza-9.svg",
+      "image": "/fotos/pieza-9.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-9.svg",
-        "/art/pieza-9-detalle.svg"
+        "/fotos/pieza-9.webp",
+        "/fotos/pieza-9-detalle.webp"
       ]
     },
     {
@@ -422,12 +422,12 @@
       "price": 24900,
       "reference_price": null,
       "stock": 12,
-      "image": "/art/pieza-10.svg",
+      "image": "/fotos/pieza-10.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-10.svg",
-        "/art/pieza-10-detalle.svg"
+        "/fotos/pieza-10.webp",
+        "/fotos/pieza-10-detalle.webp"
       ]
     },
     {
@@ -441,12 +441,12 @@
       "price": 15900,
       "reference_price": null,
       "stock": 3,
-      "image": "/art/pieza-11.svg",
+      "image": "/fotos/pieza-11.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-11.svg",
-        "/art/pieza-11-detalle.svg"
+        "/fotos/pieza-11.webp",
+        "/fotos/pieza-11-detalle.webp"
       ]
     },
     {
@@ -460,12 +460,12 @@
       "price": 27900,
       "reference_price": null,
       "stock": 10,
-      "image": "/art/pieza-12.svg",
+      "image": "/fotos/pieza-12.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-12.svg",
-        "/art/pieza-12-detalle.svg"
+        "/fotos/pieza-12.webp",
+        "/fotos/pieza-12-detalle.webp"
       ]
     },
     {
@@ -479,12 +479,12 @@
       "price": 19900,
       "reference_price": null,
       "stock": 17,
-      "image": "/art/pieza-13.svg",
+      "image": "/fotos/pieza-13.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-13.svg",
-        "/art/pieza-13-detalle.svg"
+        "/fotos/pieza-13.webp",
+        "/fotos/pieza-13-detalle.webp"
       ]
     },
     {
@@ -498,12 +498,12 @@
       "price": 35900,
       "reference_price": 40900,
       "stock": 8,
-      "image": "/art/pieza-14.svg",
+      "image": "/fotos/pieza-14.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-14.svg",
-        "/art/pieza-14-detalle.svg"
+        "/fotos/pieza-14.webp",
+        "/fotos/pieza-14-detalle.webp"
       ]
     },
     {
@@ -517,12 +517,12 @@
       "price": 17900,
       "reference_price": null,
       "stock": 15,
-      "image": "/art/pieza-15.svg",
+      "image": "/fotos/pieza-15.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-15.svg",
-        "/art/pieza-15-detalle.svg"
+        "/fotos/pieza-15.webp",
+        "/fotos/pieza-15-detalle.webp"
       ]
     },
     {
@@ -536,12 +536,12 @@
       "price": 21900,
       "reference_price": null,
       "stock": 3,
-      "image": "/art/pieza-16.svg",
+      "image": "/fotos/pieza-16.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-16.svg",
-        "/art/pieza-16-detalle.svg"
+        "/fotos/pieza-16.webp",
+        "/fotos/pieza-16-detalle.webp"
       ]
     },
     {
@@ -555,12 +555,12 @@
       "price": 28900,
       "reference_price": null,
       "stock": 13,
-      "image": "/art/pieza-17.svg",
+      "image": "/fotos/pieza-17.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-17.svg",
-        "/art/pieza-17-detalle.svg"
+        "/fotos/pieza-17.webp",
+        "/fotos/pieza-17-detalle.webp"
       ]
     },
     {
@@ -574,12 +574,12 @@
       "price": 6900,
       "reference_price": null,
       "stock": 20,
-      "image": "/art/pieza-18.svg",
+      "image": "/fotos/pieza-18.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-18.svg",
-        "/art/pieza-18-detalle.svg"
+        "/fotos/pieza-18.webp",
+        "/fotos/pieza-18-detalle.webp"
       ]
     },
     {
@@ -593,12 +593,12 @@
       "price": 17900,
       "reference_price": null,
       "stock": 11,
-      "image": "/art/pieza-19.svg",
+      "image": "/fotos/pieza-19.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-19.svg",
-        "/art/pieza-19-detalle.svg"
+        "/fotos/pieza-19.webp",
+        "/fotos/pieza-19-detalle.webp"
       ]
     },
     {
@@ -612,12 +612,12 @@
       "price": 10900,
       "reference_price": null,
       "stock": 18,
-      "image": "/art/pieza-20.svg",
+      "image": "/fotos/pieza-20.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-20.svg",
-        "/art/pieza-20-detalle.svg"
+        "/fotos/pieza-20.webp",
+        "/fotos/pieza-20-detalle.webp"
       ]
     },
     {
@@ -631,12 +631,12 @@
       "price": 5900,
       "reference_price": 6900,
       "stock": 3,
-      "image": "/art/pieza-21.svg",
+      "image": "/fotos/pieza-21.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-21.svg",
-        "/art/pieza-21-detalle.svg"
+        "/fotos/pieza-21.webp",
+        "/fotos/pieza-21-detalle.webp"
       ]
     },
     {
@@ -650,12 +650,12 @@
       "price": 4500,
       "reference_price": null,
       "stock": 16,
-      "image": "/art/pieza-22.svg",
+      "image": "/fotos/pieza-22.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-22.svg",
-        "/art/pieza-22-detalle.svg"
+        "/fotos/pieza-22.webp",
+        "/fotos/pieza-22-detalle.webp"
       ]
     },
     {
@@ -669,12 +669,12 @@
       "price": 6500,
       "reference_price": null,
       "stock": 7,
-      "image": "/art/pieza-23.svg",
+      "image": "/fotos/pieza-23.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-23.svg",
-        "/art/pieza-23-detalle.svg"
+        "/fotos/pieza-23.webp",
+        "/fotos/pieza-23-detalle.webp"
       ]
     },
     {
@@ -688,12 +688,12 @@
       "price": 10900,
       "reference_price": null,
       "stock": 14,
-      "image": "/art/pieza-24.svg",
+      "image": "/fotos/pieza-24.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-24.svg",
-        "/art/pieza-24-detalle.svg"
+        "/fotos/pieza-24.webp",
+        "/fotos/pieza-24-detalle.webp"
       ]
     },
     {
@@ -707,12 +707,12 @@
       "price": 7990,
       "reference_price": null,
       "stock": 21,
-      "image": "/art/pieza-25.svg",
+      "image": "/fotos/pieza-25.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-25.svg",
-        "/art/pieza-25-detalle.svg"
+        "/fotos/pieza-25.webp",
+        "/fotos/pieza-25-detalle.webp"
       ]
     },
     {
@@ -726,12 +726,12 @@
       "price": 18900,
       "reference_price": null,
       "stock": 3,
-      "image": "/art/pieza-26.svg",
+      "image": "/fotos/pieza-26.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-26.svg",
-        "/art/pieza-26-detalle.svg"
+        "/fotos/pieza-26.webp",
+        "/fotos/pieza-26-detalle.webp"
       ]
     },
     {
@@ -745,12 +745,12 @@
       "price": 25900,
       "reference_price": null,
       "stock": 19,
-      "image": "/art/pieza-27.svg",
+      "image": "/fotos/pieza-27.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-27.svg",
-        "/art/pieza-27-detalle.svg"
+        "/fotos/pieza-27.webp",
+        "/fotos/pieza-27-detalle.webp"
       ]
     },
     {
@@ -764,12 +764,12 @@
       "price": 7900,
       "reference_price": 8900,
       "stock": 10,
-      "image": "/art/pieza-28.svg",
+      "image": "/fotos/pieza-28.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-28.svg",
-        "/art/pieza-28-detalle.svg"
+        "/fotos/pieza-28.webp",
+        "/fotos/pieza-28-detalle.webp"
       ]
     },
     {
@@ -783,12 +783,12 @@
       "price": 14900,
       "reference_price": null,
       "stock": 17,
-      "image": "/art/pieza-29.svg",
+      "image": "/fotos/pieza-29.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-29.svg",
-        "/art/pieza-29-detalle.svg"
+        "/fotos/pieza-29.webp",
+        "/fotos/pieza-29-detalle.webp"
       ]
     },
     {
@@ -802,12 +802,12 @@
       "price": 21900,
       "reference_price": null,
       "stock": 8,
-      "image": "/art/pieza-30.svg",
+      "image": "/fotos/pieza-30.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-30.svg",
-        "/art/pieza-30-detalle.svg"
+        "/fotos/pieza-30.webp",
+        "/fotos/pieza-30-detalle.webp"
       ]
     },
     {
@@ -821,12 +821,12 @@
       "price": 32900,
       "reference_price": null,
       "stock": 3,
-      "image": "/art/pieza-31.svg",
+      "image": "/fotos/pieza-31.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-31.svg",
-        "/art/pieza-31-detalle.svg"
+        "/fotos/pieza-31.webp",
+        "/fotos/pieza-31-detalle.webp"
       ]
     },
     {
@@ -840,12 +840,12 @@
       "price": 18900,
       "reference_price": null,
       "stock": 6,
-      "image": "/art/pieza-32.svg",
+      "image": "/fotos/pieza-32.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-32.svg",
-        "/art/pieza-32-detalle.svg"
+        "/fotos/pieza-32.webp",
+        "/fotos/pieza-32-detalle.webp"
       ]
     },
     {
@@ -859,12 +859,12 @@
       "price": 14900,
       "reference_price": null,
       "stock": 13,
-      "image": "/art/pieza-33.svg",
+      "image": "/fotos/pieza-33.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-33.svg",
-        "/art/pieza-33-detalle.svg"
+        "/fotos/pieza-33.webp",
+        "/fotos/pieza-33-detalle.webp"
       ]
     },
     {
@@ -878,12 +878,12 @@
       "price": 21900,
       "reference_price": null,
       "stock": 20,
-      "image": "/art/pieza-34.svg",
+      "image": "/fotos/pieza-34.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-34.svg",
-        "/art/pieza-34-detalle.svg"
+        "/fotos/pieza-34.webp",
+        "/fotos/pieza-34-detalle.webp"
       ]
     },
     {
@@ -897,12 +897,12 @@
       "price": 42900,
       "reference_price": 48900,
       "stock": 11,
-      "image": "/art/pieza-35.svg",
+      "image": "/fotos/pieza-35.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-35.svg",
-        "/art/pieza-35-detalle.svg"
+        "/fotos/pieza-35.webp",
+        "/fotos/pieza-35-detalle.webp"
       ]
     },
     {
@@ -916,12 +916,12 @@
       "price": 26900,
       "reference_price": null,
       "stock": 3,
-      "image": "/art/pieza-36.svg",
+      "image": "/fotos/pieza-36.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-36.svg",
-        "/art/pieza-36-detalle.svg"
+        "/fotos/pieza-36.webp",
+        "/fotos/pieza-36-detalle.webp"
       ]
     },
     {
@@ -935,12 +935,12 @@
       "price": 13900,
       "reference_price": null,
       "stock": 9,
-      "image": "/art/pieza-37.svg",
+      "image": "/fotos/pieza-37.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-37.svg",
-        "/art/pieza-37-detalle.svg"
+        "/fotos/pieza-37.webp",
+        "/fotos/pieza-37-detalle.webp"
       ]
     },
     {
@@ -954,12 +954,12 @@
       "price": 11900,
       "reference_price": null,
       "stock": 16,
-      "image": "/art/pieza-38.svg",
+      "image": "/fotos/pieza-38.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-38.svg",
-        "/art/pieza-38-detalle.svg"
+        "/fotos/pieza-38.webp",
+        "/fotos/pieza-38-detalle.webp"
       ]
     },
     {
@@ -973,12 +973,12 @@
       "price": 15900,
       "reference_price": null,
       "stock": 7,
-      "image": "/art/pieza-39.svg",
+      "image": "/fotos/pieza-39.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-39.svg",
-        "/art/pieza-39-detalle.svg"
+        "/fotos/pieza-39.webp",
+        "/fotos/pieza-39-detalle.webp"
       ]
     },
     {
@@ -992,12 +992,12 @@
       "price": 24900,
       "reference_price": null,
       "stock": 14,
-      "image": "/art/pieza-40.svg",
+      "image": "/fotos/pieza-40.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-40.svg",
-        "/art/pieza-40-detalle.svg"
+        "/fotos/pieza-40.webp",
+        "/fotos/pieza-40-detalle.webp"
       ]
     },
     {
@@ -1011,12 +1011,12 @@
       "price": 15900,
       "reference_price": null,
       "stock": 3,
-      "image": "/art/pieza-41.svg",
+      "image": "/fotos/pieza-41.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-41.svg",
-        "/art/pieza-41-detalle.svg"
+        "/fotos/pieza-41.webp",
+        "/fotos/pieza-41-detalle.webp"
       ]
     },
     {
@@ -1030,12 +1030,12 @@
       "price": 27900,
       "reference_price": 31900,
       "stock": 12,
-      "image": "/art/pieza-42.svg",
+      "image": "/fotos/pieza-42.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-42.svg",
-        "/art/pieza-42-detalle.svg"
+        "/fotos/pieza-42.webp",
+        "/fotos/pieza-42-detalle.webp"
       ]
     },
     {
@@ -1049,12 +1049,12 @@
       "price": 19900,
       "reference_price": null,
       "stock": 19,
-      "image": "/art/pieza-43.svg",
+      "image": "/fotos/pieza-43.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-43.svg",
-        "/art/pieza-43-detalle.svg"
+        "/fotos/pieza-43.webp",
+        "/fotos/pieza-43-detalle.webp"
       ]
     },
     {
@@ -1068,12 +1068,12 @@
       "price": 35900,
       "reference_price": null,
       "stock": 10,
-      "image": "/art/pieza-44.svg",
+      "image": "/fotos/pieza-44.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-44.svg",
-        "/art/pieza-44-detalle.svg"
+        "/fotos/pieza-44.webp",
+        "/fotos/pieza-44-detalle.webp"
       ]
     },
     {
@@ -1087,12 +1087,12 @@
       "price": 17900,
       "reference_price": null,
       "stock": 17,
-      "image": "/art/pieza-45.svg",
+      "image": "/fotos/pieza-45.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-45.svg",
-        "/art/pieza-45-detalle.svg"
+        "/fotos/pieza-45.webp",
+        "/fotos/pieza-45-detalle.webp"
       ]
     },
     {
@@ -1106,12 +1106,12 @@
       "price": 21900,
       "reference_price": null,
       "stock": 3,
-      "image": "/art/pieza-46.svg",
+      "image": "/fotos/pieza-46.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-46.svg",
-        "/art/pieza-46-detalle.svg"
+        "/fotos/pieza-46.webp",
+        "/fotos/pieza-46-detalle.webp"
       ]
     },
     {
@@ -1125,12 +1125,12 @@
       "price": 28900,
       "reference_price": null,
       "stock": 15,
-      "image": "/art/pieza-47.svg",
+      "image": "/fotos/pieza-47.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-47.svg",
-        "/art/pieza-47-detalle.svg"
+        "/fotos/pieza-47.webp",
+        "/fotos/pieza-47-detalle.webp"
       ]
     },
     {
@@ -1144,12 +1144,12 @@
       "price": 6900,
       "reference_price": null,
       "stock": 6,
-      "image": "/art/pieza-48.svg",
+      "image": "/fotos/pieza-48.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-48.svg",
-        "/art/pieza-48-detalle.svg"
+        "/fotos/pieza-48.webp",
+        "/fotos/pieza-48-detalle.webp"
       ]
     },
     {
@@ -1163,12 +1163,12 @@
       "price": 17900,
       "reference_price": 20900,
       "stock": 13,
-      "image": "/art/pieza-49.svg",
+      "image": "/fotos/pieza-49.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-49.svg",
-        "/art/pieza-49-detalle.svg"
+        "/fotos/pieza-49.webp",
+        "/fotos/pieza-49-detalle.webp"
       ]
     },
     {
@@ -1182,12 +1182,12 @@
       "price": 10900,
       "reference_price": null,
       "stock": 20,
-      "image": "/art/pieza-50.svg",
+      "image": "/fotos/pieza-50.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-50.svg",
-        "/art/pieza-50-detalle.svg"
+        "/fotos/pieza-50.webp",
+        "/fotos/pieza-50-detalle.webp"
       ]
     },
     {
@@ -1201,12 +1201,12 @@
       "price": 5900,
       "reference_price": null,
       "stock": 3,
-      "image": "/art/pieza-51.svg",
+      "image": "/fotos/pieza-51.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-51.svg",
-        "/art/pieza-51-detalle.svg"
+        "/fotos/pieza-51.webp",
+        "/fotos/pieza-51-detalle.webp"
       ]
     },
     {
@@ -1220,12 +1220,12 @@
       "price": 4500,
       "reference_price": null,
       "stock": 18,
-      "image": "/art/pieza-52.svg",
+      "image": "/fotos/pieza-52.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-52.svg",
-        "/art/pieza-52-detalle.svg"
+        "/fotos/pieza-52.webp",
+        "/fotos/pieza-52-detalle.webp"
       ]
     },
     {
@@ -1239,12 +1239,12 @@
       "price": 6500,
       "reference_price": null,
       "stock": 9,
-      "image": "/art/pieza-53.svg",
+      "image": "/fotos/pieza-53.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-53.svg",
-        "/art/pieza-53-detalle.svg"
+        "/fotos/pieza-53.webp",
+        "/fotos/pieza-53-detalle.webp"
       ]
     },
     {
@@ -1258,12 +1258,12 @@
       "price": 10900,
       "reference_price": null,
       "stock": 16,
-      "image": "/art/pieza-54.svg",
+      "image": "/fotos/pieza-54.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-54.svg",
-        "/art/pieza-54-detalle.svg"
+        "/fotos/pieza-54.webp",
+        "/fotos/pieza-54-detalle.webp"
       ]
     },
     {
@@ -1277,12 +1277,12 @@
       "price": 7990,
       "reference_price": null,
       "stock": 7,
-      "image": "/art/pieza-55.svg",
+      "image": "/fotos/pieza-55.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-55.svg",
-        "/art/pieza-55-detalle.svg"
+        "/fotos/pieza-55.webp",
+        "/fotos/pieza-55-detalle.webp"
       ]
     },
     {
@@ -1296,12 +1296,12 @@
       "price": 18900,
       "reference_price": 21900,
       "stock": 3,
-      "image": "/art/pieza-56.svg",
+      "image": "/fotos/pieza-56.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-56.svg",
-        "/art/pieza-56-detalle.svg"
+        "/fotos/pieza-56.webp",
+        "/fotos/pieza-56-detalle.webp"
       ]
     },
     {
@@ -1315,12 +1315,12 @@
       "price": 25900,
       "reference_price": null,
       "stock": 21,
-      "image": "/art/pieza-57.svg",
+      "image": "/fotos/pieza-57.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-57.svg",
-        "/art/pieza-57-detalle.svg"
+        "/fotos/pieza-57.webp",
+        "/fotos/pieza-57-detalle.webp"
       ]
     },
     {
@@ -1334,12 +1334,12 @@
       "price": 7900,
       "reference_price": null,
       "stock": 12,
-      "image": "/art/pieza-58.svg",
+      "image": "/fotos/pieza-58.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-58.svg",
-        "/art/pieza-58-detalle.svg"
+        "/fotos/pieza-58.webp",
+        "/fotos/pieza-58-detalle.webp"
       ]
     },
     {
@@ -1353,12 +1353,12 @@
       "price": 14900,
       "reference_price": null,
       "stock": 19,
-      "image": "/art/pieza-59.svg",
+      "image": "/fotos/pieza-59.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-59.svg",
-        "/art/pieza-59-detalle.svg"
+        "/fotos/pieza-59.webp",
+        "/fotos/pieza-59-detalle.webp"
       ]
     },
     {
@@ -1372,12 +1372,12 @@
       "price": 21900,
       "reference_price": null,
       "stock": 10,
-      "image": "/art/pieza-60.svg",
+      "image": "/fotos/pieza-60.webp",
       "active": true,
       "model_url": null,
       "images": [
-        "/art/pieza-60.svg",
-        "/art/pieza-60-detalle.svg"
+        "/fotos/pieza-60.webp",
+        "/fotos/pieza-60-detalle.webp"
       ]
     }
   ],

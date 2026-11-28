@@ -750,7 +750,7 @@ export async function POST(
           image:
             typeof body.image === "string" && body.image
               ? body.image
-              : "/art/pieza-6.svg",
+              : "/fotos/rubro-ceramica.webp",
           active: body.active !== false,
         };
         if (

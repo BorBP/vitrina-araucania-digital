@@ -50,7 +50,18 @@ export default function AdminPage() {
       ) : !data ? (
         <Loading />
       ) : (
-        <Dashboard data={data} />
+        <div className="dashboard-layout">
+          <nav className="dashboard-sidebar" aria-label="Secciones de administración">
+            <p>Administración</p>
+            <a href="#indicadores"><Activity size={17} /> Indicadores</a>
+            <a href="#segmentos"><Users size={17} /> Segmentos</a>
+            <a href="#ventas"><ChartNoAxesColumn size={17} /> Ventas</a>
+            <a href="#conversion"><Target size={17} /> Recorrido de compra</a>
+          </nav>
+          <div className="dashboard-body">
+            <Dashboard data={data} />
+          </div>
+        </div>
       )}
     </div>
   );
@@ -106,7 +117,7 @@ function Dashboard({ data }: { data: Analytics }) {
   ] as const;
   return (
     <>
-      <div className="kpi-grid">
+      <div id="indicadores" className="kpi-grid">
         {cards.map(({ label, value, note, Icon }) => (
           <article className="surface kpi" key={label}>
             <Icon size={19} />
@@ -116,11 +127,11 @@ function Dashboard({ data }: { data: Analytics }) {
           </article>
         ))}
       </div>
-      <section className="surface chart segment-chart">
+      <section id="segmentos" className="surface chart segment-chart">
         <header>
           <div>
             <p className="eyebrow">
-              <Users size={17} /> MACHINE LEARNING
+              <Users size={17} /> MODELO K-MEANS · RFM
             </p>
             <h2>Segmentos de clientes</h2>
             <p className="muted">
@@ -161,7 +172,7 @@ function Dashboard({ data }: { data: Analytics }) {
         )}
       </section>
       <div className="chart-grid">
-        <section className="surface chart">
+        <section id="ventas" className="surface chart">
           <header>
             <div>
               <p className="eyebrow">ÚLTIMOS 14 DÍAS</p>
@@ -202,7 +213,7 @@ function Dashboard({ data }: { data: Analytics }) {
             ))}
           </div>
         </section>
-        <section className="surface chart funnel">
+        <section id="conversion" className="surface chart funnel">
           <header>
             <div>
               <p className="eyebrow">ÚLTIMOS 30 DÍAS</p>

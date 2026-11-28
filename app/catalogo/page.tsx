@@ -25,6 +25,7 @@ function Catalog() {
   );
   const [page, setPage] = useState({ query, count: 12 });
   const count = page.query === query ? page.count : 12;
+  const activeCategory = data?.categories.find((c) => c.slug === params.get("category"));
   const activeSeller = data?.sellers.find((s) => s.id === params.get("seller"));
   function apply(form: FormData) {
     const next = new URLSearchParams();
@@ -36,15 +37,16 @@ function Catalog() {
   return (
     <div className="wrap interior">
       <p className="breadcrumbs">
-        <Link href="/">Inicio</Link> / <span>Catálogo</span>
+        <Link href="/">Inicio</Link> / {activeCategory ? (
+          <><Link href="/catalogo">Catálogo</Link> / <span>{activeCategory.name}</span></>
+        ) : <span>Catálogo</span>}
       </p>
       <div className="page-heading">
-        <p className="eyebrow">ARTESANÍA LOCAL</p>
-        <h1>{activeSeller?.name ?? "Explora el catálogo"}</h1>
+        <h1>{activeSeller?.name ?? activeCategory?.name ?? "Catálogo de artesanía"}</h1>
         <p>
           {activeSeller
             ? activeSeller.story
-            : "Encuentra piezas hechas a mano en los locales de La Araucanía."}
+            : activeCategory?.description ?? "Piezas hechas a mano por los locales de La Araucanía."}
         </p>
       </div>
       <div className="catalog-layout">
