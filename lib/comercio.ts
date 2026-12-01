@@ -10,6 +10,12 @@ export const SHIPPING_THRESHOLD = 45000;
 export const SHIPPING_FEE = 3990;
 /** La vitrina cobra 1/COMMISSION_DIVISOR del subtotal (10%). */
 export const COMMISSION_DIVISOR = 10;
+/** Piezas distintas por compra y unidades por pieza. */
+export const CART_LIMITS = { lines: 30, unitsPerItem: 20 } as const;
+
+/** Cuántas unidades de una pieza se pueden llevar. */
+export const maxUnits = (product: { stock: number }) =>
+  Math.min(product.stock, CART_LIMITS.unitsPerItem);
 
 export function shippingFee(subtotal: number, delivery: Order["delivery"]) {
   return delivery === "shipping" && subtotal < SHIPPING_THRESHOLD

@@ -17,6 +17,8 @@ import { groupCart } from "@/components/cart";
 import { ErrorState, useStore } from "@/components/shell";
 import { api } from "@/lib/client";
 import { SHIPPING_FEE, SHIPPING_THRESHOLD, shippingFee } from "@/lib/comercio";
+import { checkoutRequest, type CheckoutToken } from "@/lib/carrito";
+import { rutas } from "@/lib/contrato";
 import { clp, type Order } from "@/lib/types";
 
 export default function CheckoutPage() {
@@ -28,7 +30,7 @@ export default function CheckoutPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [orders, setOrders] = useState<Order[] | null>(null);
-  const token = useRef<{ details: string; id: string } | null>(null);
+  const token = useRef<CheckoutToken | null>(null);
   const groups = groupCart(cart);
   const subtotal = groups.reduce((sum, group) => sum + group.subtotal, 0);
   const fee = groups.reduce(
@@ -44,22 +46,16 @@ export default function CheckoutPage() {
     if (busy) return;
     setError("");
     setBusy(true);
-    const items = cart.map((line) => ({
-      product_id: line.product.id,
-      quantity: line.quantity,
-      expected_price: line.product.price,
-    }));
-    const details = JSON.stringify({ items, delivery, address });
-    if (token.current?.details !== details)
-      token.current = { details, id: crypto.randomUUID() };
+    const request = checkoutRequest(
+      cart,
+      delivery,
+      address,
+      payment,
+      token.current,
+    );
+    token.current = request.token;
     try {
-      const result = await api<Order[]>("checkout", {
-        items,
-        delivery,
-        address,
-        payment,
-        request_id: token.current.id,
-      });
+      const result = await api(rutas.checkout, request.body);
       setOrders(result);
       clear();
     } catch (error) {

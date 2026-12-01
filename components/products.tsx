@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, CircleHelp, ShoppingBag, Star } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { api, emit } from "@/lib/client";
+import { emit } from "@/lib/client";
 import {
   clp,
   type Category,
@@ -53,9 +53,7 @@ export function ProductCard({
   }, [Boolean(recommendation), p.id]);
   const click = () => {
     if (recommendation)
-      void api("events", { kind: "rec_click", product_id: p.id }).catch(
-        () => {},
-      );
+      emit("rec_click", p.id);
   };
   const detail = p.images.find((src) => src !== p.image);
   return (

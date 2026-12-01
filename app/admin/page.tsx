@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { ErrorState, Loading, useStore } from "@/components/shell";
 import { useResource } from "@/lib/client";
+import { rutas } from "@/lib/contrato";
 import type { Analytics } from "@/lib/algorithms";
 import { clp } from "@/lib/types";
 
@@ -21,8 +22,8 @@ const percent = (value: number) =>
   value.toLocaleString("es-CL", { maximumFractionDigits: 1, style: "percent" });
 export default function AdminPage() {
   const { user, ready } = useStore();
-  const { data, error } = useResource<Analytics>(
-    user?.role === "admin" ? "admin" : null,
+  const { data, error } = useResource(
+    user?.role === "admin" ? rutas.admin : null,
   );
   return (
     <div className="wrap interior panel-page admin-page">

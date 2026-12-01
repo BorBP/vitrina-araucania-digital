@@ -7,13 +7,11 @@ import { LocalBadge } from "@/components/locales";
 import { ProductGrid } from "@/components/products";
 import { ErrorState, Loading } from "@/components/shell";
 import { useResource } from "@/lib/client";
-import type { Product, Seller } from "@/lib/types";
+import { rutas } from "@/lib/contrato";
 
 export default function LocalProfile() {
   const { id } = useParams<{ id: string }>();
-  const { data, error } = useResource<{ seller: Seller; products: Product[] }>(
-    "locales/" + encodeURIComponent(id),
-  );
+  const { data, error } = useResource(rutas.local(id));
   const local = data?.seller;
   return (
     <div className="wrap interior">

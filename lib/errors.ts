@@ -1,4 +1,4 @@
-/** Error con código HTTP. Lo lanzan la API y los adaptadores de la Tienda. */
+/** Error con código HTTP. Lo lanzan la API, la validación y los adaptadores. */
 export class AppError extends Error {
   constructor(
     readonly status: number,
@@ -8,6 +8,6 @@ export class AppError extends Error {
   }
 }
 
-export const fail = (status: number, message: string): never => {
+export function fail(status: number, message: string): never {
   throw new AppError(status, message);
-};
+}

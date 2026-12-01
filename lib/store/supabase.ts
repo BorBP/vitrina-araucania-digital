@@ -115,6 +115,9 @@ export function supabaseStore(
         categories: rows<Category[]>(categories),
       };
     },
+    async categories() {
+      return rows<Category[]>(await db.from("categories").select().order("id"));
+    },
     async withModel(product) {
       const model = rows<Pick<Product, "model_url"> | null>(
         await db

@@ -4,13 +4,12 @@ import { createMemoryState, memoryStore, type MemoryState } from "./store/memory
 import { supabaseStore } from "./store/supabase";
 import type { Store } from "./store/types";
 import type { Profile } from "./types";
+import { uuidPattern } from "./validacion";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-export const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const safeCookie = {
   httpOnly: true,
   sameSite: "lax" as const,

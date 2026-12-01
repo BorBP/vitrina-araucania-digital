@@ -23,16 +23,20 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { api, emit } from "@/lib/client";
 import {
-  clp,
-  type CartLine,
-  type Catalog,
-  type Product,
-  type Profile,
-} from "@/lib/types";
+  addToCart,
+  cartIds,
+  cartSnapshot,
+  reconcile,
+  restoreCart,
+  setQuantity,
+} from "@/lib/carrito";
+import { api, emit } from "@/lib/client";
+import { rutas, type AssistantResponse } from "@/lib/contrato";
+import { clp, type CartLine, type Product, type Profile } from "@/lib/types";
 
-type Store = {
+/** Estado compartido del sitio: sesión, carrito y avisos. */
+type ShellState = {
   user: Profile | null;
   ready: boolean;
   demo: boolean;
@@ -55,7 +59,7 @@ const departments = [
   ["recuerdos", "Recuerdos"],
 ] as const;
 
-const StoreContext = createContext<Store | null>(null);
+const StoreContext = createContext<ShellState | null>(null);
 export const useStore = () => useContext(StoreContext)!;
 
 export function Logo() {
@@ -82,22 +86,13 @@ export function StoreShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   async function refreshUser() {
-    setSession(await api("me"));
+    setSession(await api(rutas.me));
   }
   useEffect(() => {
     void refreshUser().catch(() => setSession({ user: null, demo: false }));
     try {
       const saved: CartLine[] = JSON.parse(localStorage.getItem("va-cart") ?? "[]");
-      const photo = (url: string) =>
-        url.replace(/^\/art\/(pieza-\d+(?:-detalle)?)\.svg$/, "/fotos/$1.webp");
-      setCart(saved.map((line) => ({
-        ...line,
-        product: {
-          ...line.product,
-          image: photo(line.product.image),
-          images: line.product.images.map(photo),
-        },
-      })));
+      setCart(restoreCart(saved));
     } catch {
       setCart([]);
     }
@@ -109,20 +104,8 @@ export function StoreShell({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (loaded) {
-      const snapshot = cart.map((line) =>
-        line.product.image.startsWith("data:")
-          ? {
-              ...line,
-              product: {
-                ...line.product,
-                image: "/fotos/rubro-ceramica.webp",
-                images: [],
-              },
-            }
-          : line,
-      );
       try {
-        localStorage.setItem("va-cart", JSON.stringify(snapshot));
+        localStorage.setItem("va-cart", JSON.stringify(cartSnapshot(cart)));
       } catch {
         /* El carrito sigue disponible en esta pestaña. */
       }
@@ -134,54 +117,23 @@ export function StoreShell({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [notice]);
   function add(product: Product, count = 1) {
-    const current = cart.find((line) => line.product.id === product.id);
-    if (!current && cart.length >= 30) {
-      setNotice("Puedes comprar hasta 30 piezas distintas por pedido.");
-      return;
+    const result = addToCart(cart, product, count);
+    if (result.added) {
+      setCart(result.cart);
+      emit("add_to_cart", product.id);
     }
-    if ((current?.quantity ?? 0) >= Math.min(product.stock, 20)) {
-      setNotice("Ya tienes el máximo disponible.");
-      return;
-    }
-    const amount = Math.min(
-      (current?.quantity ?? 0) + count,
-      product.stock,
-      20,
-    );
-    setCart((lines) =>
-      current
-        ? lines.map((line) =>
-            line.product.id === product.id
-              ? { product, quantity: amount }
-              : line,
-          )
-        : [...lines, { product, quantity: amount }],
-    );
-    emit("add_to_cart", product.id);
-    setNotice("Agregaste " + product.name + " al carrito.");
+    setNotice(result.notice);
   }
   function quantity(id: string, count: number) {
-    setCart((lines) =>
-      count <= 0
-        ? lines.filter((line) => line.product.id !== id)
-        : lines.map((line) =>
-            line.product.id === id
-              ? { ...line, quantity: Math.min(count, line.product.stock, 20) }
-              : line,
-          ),
-    );
+    setCart((lines) => setQuantity(lines, id, count));
   }
   async function refreshCart() {
-    const { products } = await api<Catalog>("catalog");
-    const byId = new Map(products.map((product) => [product.id, product]));
-    setCart((lines) =>
-      lines.flatMap((line) => {
-        const product = byId.get(line.product.id);
-        return product && product.stock > 0
-          ? [{ product, quantity: Math.min(product.stock, line.quantity) }]
-          : [];
-      }),
-    );
+    // Solo las piezas del carrito, no el catálogo completo.
+    const ids = cartIds(cart);
+    const { products } = ids.length
+      ? await api(rutas.catalogo("ids=" + ids.join(",")))
+      : { products: [] };
+    setCart((lines) => reconcile(lines, products));
     setNotice("Carrito actualizado con los precios y el stock vigentes.");
   }
   function search(event: FormEvent) {
@@ -319,7 +271,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
               className="text-button"
               onClick={async () => {
                 try {
-                  await api("auth/logout", {});
+                  await api(rutas.logout, {});
                   await refreshUser();
                   router.push("/");
                 } catch (error) {
@@ -354,7 +306,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
   );
 }
 
-type ChatReply = { answer: string; products: Product[]; source: string };
+type ChatReply = AssistantResponse;
 function Assistant({ onClose }: { onClose: () => void }) {
   const [message, setMessage] = useState("");
   const [turns, setTurns] = useState<{ question: string; reply: ChatReply }[]>(
@@ -366,7 +318,7 @@ function Assistant({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setMessage("");
     try {
-      const reply = await api<ChatReply>("assistant", { message: question });
+      const reply = await api(rutas.asistente, { message: question });
       setTurns((list) => [...list, { question, reply }]);
     } catch (error) {
       setTurns((list) => [

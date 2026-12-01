@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { rutas, type Ruta } from "./contrato";
 import type { EventKind } from "./types";
 
 function sessionId() {
@@ -11,10 +12,16 @@ function sessionId() {
   return id;
 }
 
-export async function api<T>(
+/** Llama a la API. El tipo de la respuesta y del cuerpo sale de `rutas`. */
+export async function api<Res>(path: Ruta<Res>): Promise<Res>;
+export async function api<Res, Body>(
+  path: Ruta<Res, Body>,
+  input: Body,
+): Promise<Res>;
+export async function api(
   path: string,
   input?: object | FormData,
-): Promise<T> {
+): Promise<unknown> {
   const headers: Record<string, string> = { "x-vitrina-session": sessionId() };
   if (input && !(input instanceof FormData))
     headers["Content-Type"] = "application/json";
@@ -32,14 +39,14 @@ export async function api<T>(
   const data = await response.json();
   if (!response.ok)
     throw Error(data.error ?? "No pudimos completar la solicitud.");
-  return data as T;
+  return data;
 }
 
 export function emit(kind: EventKind, product_id?: string) {
-  void api("events", { kind, product_id }).catch(() => {});
+  void api(rutas.eventos, { kind, product_id }).catch(() => {});
 }
 
-export function useResource<T>(path: string | null) {
+export function useResource<T>(path: Ruta<T> | null) {
   const [state, setState] = useState<{
     path: string;
     value?: T;
@@ -49,7 +56,7 @@ export function useResource<T>(path: string | null) {
   useEffect(() => {
     if (!path) return;
     let live = true;
-    api<T>(path).then(
+    api(path).then(
       (value) => {
         if (live) setState({ path, value });
       },

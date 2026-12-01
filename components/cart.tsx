@@ -11,7 +11,7 @@ import {
   Truck,
 } from "lucide-react";
 import { useStore } from "./shell";
-import { SHIPPING_THRESHOLD } from "@/lib/comercio";
+import { maxUnits, SHIPPING_THRESHOLD } from "@/lib/comercio";
 import { clp, type CartLine } from "@/lib/types";
 
 export function groupCart(cart: CartLine[]) {
@@ -94,7 +94,7 @@ export function CartPage() {
                       <span>{qty}</span>
                       <button
                         aria-label={"Agregar una unidad de " + p.name}
-                        disabled={qty >= Math.min(p.stock, 20)}
+                        disabled={qty >= maxUnits(p)}
                         onClick={() => quantity(p.id, qty + 1)}
                       >
                         <Plus size={15} />

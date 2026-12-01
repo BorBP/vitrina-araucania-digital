@@ -5,12 +5,12 @@ import { ArrowRight, Package } from "lucide-react";
 import { OrderList } from "@/components/orders";
 import { ErrorState, Loading, useStore } from "@/components/shell";
 import { useResource } from "@/lib/client";
-import type { Order } from "@/lib/types";
+import { rutas } from "@/lib/contrato";
 
 export default function MyOrders() {
   const { ready, user } = useStore();
-  const { data, error } = useResource<Order[]>(
-    user?.role === "cliente" ? "orders" : null,
+  const { data, error } = useResource(
+    user?.role === "cliente" ? rutas.pedidos : null,
   );
   return (
     <div className="wrap interior compact">

@@ -247,6 +247,9 @@ export function memoryStore(
     async catalog() {
       return memoryCatalog(state);
     },
+    async categories() {
+      return state.categories;
+    },
     async withModel(product) {
       return product;
     },

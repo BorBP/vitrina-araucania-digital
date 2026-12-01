@@ -19,13 +19,13 @@ import { useState, type FormEvent } from "react";
 import { OrderList } from "@/components/orders";
 import { ErrorState, Loading, useStore } from "@/components/shell";
 import { api, useResource } from "@/lib/client";
+import { rutas, type Ok, type Ruta, type SellerResponse } from "@/lib/contrato";
 import {
   clp,
   type Category,
   type Order,
   type Product,
   type ProductInput,
-  type Seller,
 } from "@/lib/types";
 
 const tabs = [
@@ -33,25 +33,19 @@ const tabs = [
   ["orders", "Pedidos", Package],
   ["sales", "Ventas", ChartNoAxesColumn],
 ] as const;
-type SellerData = {
-  seller: Seller;
-  products: Product[];
-  categories: Category[];
-  orders: Order[];
-};
 
 export default function SellerPage() {
   const { user, ready, notify } = useStore();
-  const { data, error, refresh } = useResource<SellerData>(
-    user?.role === "vendedor" ? "seller" : null,
+  const { data, error, refresh } = useResource(
+    user?.role === "vendedor" ? rutas.vendedor : null,
   );
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("inventory");
   const [form, setForm] = useState<Product | "new" | null>(null);
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(false);
-  async function mutate(
-    path: string,
-    body: object,
+  async function mutate<Body>(
+    path: Ruta<Ok, Body>,
+    body: Body,
     notice: string,
     closeForm = false,
   ) {
@@ -153,7 +147,7 @@ export default function SellerPage() {
                   }}
                   save={(input) =>
                     void mutate(
-                      "seller/products",
+                      rutas.guardarPieza,
                       {
                         ...input,
                         id: form === "new" ? undefined : form.id,
@@ -217,7 +211,7 @@ export default function SellerPage() {
                                 disabled={busy}
                                 onClick={() =>
                                   void mutate(
-                                    "seller/products",
+                                    rutas.guardarPieza,
                                     { id: p.id, archive: true },
                                     "Producto archivado.",
                                   )
@@ -249,7 +243,7 @@ export default function SellerPage() {
                 onNext={(id, status) => {
                   if (!busy)
                     void mutate(
-                      "seller/orders",
+                      rutas.estadoPedido,
                       { id, status },
                       "Estado actualizado.",
                     );
@@ -293,10 +287,11 @@ function ProductForm({
     setError("");
     setWorking("description");
     try {
-      const result = await api<{ answer: string; source: string }>(
-        "seller/description",
-        { name, material, detail: description },
-      );
+      const result = await api(rutas.descripcion, {
+        name,
+        material,
+        detail: description,
+      });
       setDescription(result.answer);
       setNote(
         result.source === "ia"
@@ -316,7 +311,7 @@ function ProductForm({
     setWorking("image");
     setError("");
     try {
-      setImage((await api<{ url: string }>("seller/media", form)).url);
+      setImage((await api(rutas.subirFoto, form)).url);
     } catch (error) {
       setError((error as Error).message);
     } finally {

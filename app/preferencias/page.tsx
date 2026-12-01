@@ -6,7 +6,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { Suspense, useState } from "react";
 import { ErrorState, Loading } from "@/components/shell";
 import { api, useResource } from "@/lib/client";
-import type { Category } from "@/lib/types";
+import { rutas } from "@/lib/contrato";
 
 export default function Preferences() {
   return (
@@ -17,10 +17,7 @@ export default function Preferences() {
 }
 
 function InterestForm() {
-  const { data, error } = useResource<{
-    categories: Category[];
-    saved: string[];
-  }>("interests");
+  const { data, error } = useResource(rutas.intereses);
   const [selection, setSelection] = useState<string[] | null>(null);
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(false);
@@ -80,7 +77,7 @@ function InterestForm() {
               onClick={async () => {
                 setBusy(true);
                 try {
-                  await api("interests", { categories: selected });
+                  await api(rutas.guardarIntereses, { categories: selected });
                   router.push(returnTo);
                 } catch (e) {
                   setFailed((e as Error).message);

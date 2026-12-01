@@ -11,16 +11,13 @@ import {
 } from "@/components/products";
 import { ErrorState, Loading, useStore } from "@/components/shell";
 import { useResource } from "@/lib/client";
-import type { Category, Product, Recommendation, Seller } from "@/lib/types";
+import { rutas } from "@/lib/contrato";
 
 export default function Home() {
   const { user, ready } = useStore();
-  const { data, error } = useResource<{
-    categories: Category[];
-    sellers: Seller[];
-    popular: Product[];
-    recommended: Recommendation[];
-  }>(ready ? "home" + (user ? "?identity=" + user.id : "") : null);
+  const { data, error } = useResource(
+    ready ? rutas.inicio(user ? "identity=" + user.id : undefined) : null,
+  );
 
   return (
     <>

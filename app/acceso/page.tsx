@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/client";
-import type { Role } from "@/lib/types";
+import { rutas } from "@/lib/contrato";
 import { ErrorState, Loading, useStore } from "@/components/shell";
 
 const accounts = [
@@ -45,10 +45,7 @@ function Login() {
     setError("");
     setConfirmation(false);
     try {
-      const result = await api<{ role: Role; confirmation?: boolean }>(
-        "auth/" + (create ? "signup" : "login"),
-        input,
-      );
+      const result = await api(create ? rutas.registro : rutas.login, input);
       if (result.confirmation) {
         setConfirmation(true);
         return;

@@ -46,6 +46,8 @@ export interface Store {
 
   // Catálogo (solo piezas activas)
   catalog(): Promise<Catalog>;
+  /** Solo las categorías: para validar sin traer el catálogo entero. */
+  categories(): Promise<Category[]>;
   /** Agrega el modelo 3D de realidad aumentada a una pieza del catálogo. */
   withModel(product: Product): Promise<Product>;
   /** Ranking híbrido 50/30/20 para el usuario y sus intereses. */

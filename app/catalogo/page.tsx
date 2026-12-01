@@ -7,7 +7,7 @@ import { Suspense, useState } from "react";
 import { ProductGrid } from "@/components/products";
 import { ErrorState, Loading } from "@/components/shell";
 import { useResource } from "@/lib/client";
-import type { Catalog as CatalogData } from "@/lib/types";
+import { rutas } from "@/lib/contrato";
 
 export default function CatalogPage() {
   return (
@@ -20,9 +20,7 @@ function Catalog() {
   const params = useSearchParams();
   const router = useRouter();
   const query = params.toString();
-  const { data, error } = useResource<CatalogData & { materials: string[] }>(
-    "catalog?" + query,
-  );
+  const { data, error } = useResource(rutas.catalogo(query));
   const [page, setPage] = useState({ query, count: 12 });
   const count = page.query === query ? page.count : 12;
   const activeCategory = data?.categories.find((c) => c.slug === params.get("category"));

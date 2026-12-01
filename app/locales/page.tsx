@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { LocalCard } from "@/components/locales";
 import { ErrorState, Loading } from "@/components/shell";
 import { useResource } from "@/lib/client";
-import type { Seller } from "@/lib/types";
+import { rutas } from "@/lib/contrato";
 
 export default function LocalesPage() {
   return (
@@ -19,9 +19,7 @@ export default function LocalesPage() {
 
 function Locales() {
   const params = useSearchParams();
-  const { data, error } = useResource<{ locales: Seller[]; sectors: string[] }>(
-    "locales?" + params.toString(),
-  );
+  const { data, error } = useResource(rutas.locales(params.toString()));
   function update(key: string, value: string) {
     const next = new URLSearchParams(window.location.search);
     if (value) next.set(key, value);

@@ -26,17 +26,13 @@ import {
 } from "@/components/products";
 import { ErrorState, Loading, useStore } from "@/components/shell";
 import { emit, useResource } from "@/lib/client";
+import { rutas } from "@/lib/contrato";
 import { SHIPPING_THRESHOLD } from "@/lib/comercio";
 import { clp, type Product, type Recommendation } from "@/lib/types";
 
 export default function ProductPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { data, error } = useResource<{
-    product: Product;
-    similar: Product[];
-    recommended: Recommendation[];
-    alsoBought: Product[];
-  }>("products/" + encodeURIComponent(slug));
+  const { data, error } = useResource(rutas.ficha(slug));
   const productId = data?.product.id;
   const { user } = useStore();
   useEffect(() => {

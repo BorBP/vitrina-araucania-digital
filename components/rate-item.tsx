@@ -3,6 +3,7 @@
 import { Star } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { rutas } from "@/lib/contrato";
 
 export function RateItem({ product, name }: { product: string; name: string }) {
   const [rating, setRating] = useState(5);
@@ -18,7 +19,7 @@ export function RateItem({ product, name }: { product: string; name: string }) {
           event.preventDefault();
           setBusy(true);
           try {
-            await api("reviews", { product_id: product, rating });
+            await api(rutas.valorar, { product_id: product, rating });
             setFeedback("Valoración guardada.");
           } catch (error) {
             setFeedback((error as Error).message);
