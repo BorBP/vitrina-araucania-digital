@@ -11,7 +11,8 @@ import {
   Truck,
 } from "lucide-react";
 import { useStore } from "./shell";
-import { clp, SHIPPING_THRESHOLD, type CartLine } from "@/lib/types";
+import { SHIPPING_THRESHOLD } from "@/lib/comercio";
+import { clp, type CartLine } from "@/lib/types";
 
 export function groupCart(cart: CartLine[]) {
   const groups = new Map<

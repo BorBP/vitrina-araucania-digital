@@ -1,44 +1,30 @@
-import { randomUUID } from "node:crypto";
+// API headless de la vitrina. Traduce HTTP (validar, autorizar, responder) y
+// delega los datos y las reglas a la Tienda (lib/store). No sabe si está en
+// modo demo o en Supabase.
 import { NextResponse } from "next/server";
-import { analytics, coPurchases, similarity } from "@/lib/algorithms";
+import { analytics, similarity } from "@/lib/algorithms";
 import { descriptionAnswer, shoppingAnswer } from "@/lib/assistant";
+import { AppError, fail } from "@/lib/errors";
 import {
-  authenticateDemo,
-  demo,
-  demoCatalog,
-  demoCheckout,
-  registerDemo,
-} from "@/lib/demo";
-import {
-  catalog,
-  clearDemoAuth,
   context,
   guestInterests,
-  isDemo,
-  recommendations,
-  rows,
-  safeImage,
-  setDemoAuth,
   setGuestInterests,
-  slugify,
-  track,
   uuidPattern,
   type Context,
 } from "@/lib/server";
 import type {
   Checkout,
-  Event,
   EventKind,
-  Order,
+  OrderStatus,
   Product,
   ProductInput,
   Role,
-  Seller,
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-const orderSelect = "*, items:order_items(product_id,name,quantity,unit_price)";
+type Params = { params: Promise<{ path?: string[] }> };
+
 const eventTypes = new Set([
   "visit",
   "view",
@@ -48,22 +34,11 @@ const eventTypes = new Set([
 ]);
 const answer = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-const fail = (status: number, message: string): never => {
-  throw new HttpError(status, message);
-};
 const hasRole = (ctx: Context, role: Role) => {
-  if (!ctx.user) throw new HttpError(401, "Inicia sesión para continuar.");
-  if (ctx.user.role !== role)
-    throw new HttpError(403, "Tu cuenta no tiene acceso a esta sección.");
-  return ctx.user;
+  if (!ctx.user) fail(401, "Inicia sesión para continuar.");
+  if (ctx.user!.role !== role)
+    fail(403, "Tu cuenta no tiene acceso a esta sección.");
+  return ctx.user!;
 };
 const normalize = (text: string) =>
   text
@@ -74,10 +49,6 @@ const popular = (a: Product, b: Product) =>
   b.recent_sales - a.recent_sales ||
   b.recent_rating - a.recent_rating ||
   a.id.localeCompare(b.id);
-const route = async (
-  _request: Request,
-  options: { params: Promise<{ path?: string[] }> },
-) => (await options.params).path ?? [];
 const text = (input: unknown, max: number) =>
   typeof input === "string" ? input.trim().slice(0, max) : "";
 const throttle = new Map<string, { window: number; count: number }>();
@@ -93,46 +64,18 @@ function limitAI(ctx: Context) {
   throttle.set(id, current);
 }
 
-async function ordersFor(
-  ctx: Context,
-  key: "user_id" | "seller_id",
-  id: string,
-) {
-  if (!ctx.db)
-    return demo.orders
-      .filter((o) => o[key] === id)
-      .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  return rows<Order[]>(
-    await ctx.db
-      .from("orders")
-      .select(orderSelect)
-      .eq(key, id)
-      .order("created_at", { ascending: false })
-      .limit(500),
-  );
-}
-
 async function shopFor(ctx: Context) {
   const user = hasRole(ctx, "vendedor");
-  const shop = ctx.db
-    ? rows<Seller | null>(
-        await ctx.db
-          .from("sellers")
-          .select()
-          .eq("user_id", user.id)
-          .maybeSingle(),
-      )
-    : demo.sellers.find((s) => s.user_id === user.id);
-  if (!shop)
-    throw new HttpError(403, "Falta vincular esta cuenta con un taller.");
-  return shop;
+  const shop = await ctx.store.sellerOf(user);
+  if (!shop) fail(403, "Falta vincular esta cuenta con un taller.");
+  return shop!;
 }
 
 async function handle(task: () => Promise<NextResponse>) {
   try {
     return await task();
   } catch (error) {
-    if (error instanceof HttpError)
+    if (error instanceof AppError)
       return answer({ error: error.message }, error.status);
     console.error(error);
     return answer(
@@ -142,42 +85,88 @@ async function handle(task: () => Promise<NextResponse>) {
   }
 }
 
-export async function GET(
-  request: Request,
-  options: { params: Promise<{ path?: string[] }> },
-) {
+function validCheckout(input: Checkout) {
+  const validItems =
+    Array.isArray(input.items) &&
+    input.items.length >= 1 &&
+    input.items.length <= 30 &&
+    input.items.every(
+      (i) =>
+        i &&
+        typeof i.product_id === "string" &&
+        uuidPattern.test(i.product_id) &&
+        Number.isInteger(i.quantity) &&
+        i.quantity > 0 &&
+        i.quantity <= 20 &&
+        Number.isInteger(i.expected_price) &&
+        i.expected_price > 0 &&
+        i.expected_price <= 10_000_000,
+    );
+  return (
+    validItems &&
+    new Set(input.items.map((i) => i.product_id)).size === input.items.length &&
+    typeof input.request_id === "string" &&
+    uuidPattern.test(input.request_id) &&
+    ["pickup", "shipping"].includes(input.delivery) &&
+    (input.delivery !== "shipping" ||
+      (typeof input.address === "string" &&
+        input.address.trim().length >= 8 &&
+        input.address.length <= 250))
+  );
+}
+
+function imageMatchesType(bytes: Buffer, kind: string) {
+  if (kind === "jpeg")
+    return bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
+  if (kind === "png")
+    return bytes
+      .subarray(0, 8)
+      .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  if (kind === "webp")
+    return (
+      bytes.toString("ascii", 0, 4) === "RIFF" &&
+      bytes.toString("ascii", 8, 12) === "WEBP"
+    );
+  const brand = bytes.toString("ascii", 4, 12);
+  return brand === "ftypavif" || brand === "ftypavis";
+}
+
+export async function GET(request: Request, options: Params) {
   return handle(async () => {
-    const [section, id] = await route(request, options);
+    const [section, id] = (await options.params).path ?? [];
     const ctx = await context(request);
+    const { store } = ctx;
     const query = new URL(request.url).searchParams;
     switch (section) {
       case "me":
-        return answer({ user: ctx.user, demo: isDemo });
+        return answer({ user: ctx.user, demo: store.mode === "demo" });
       case "home": {
-        const store = await catalog(ctx);
+        const catalog = await store.catalog();
         return answer({
-          categories: store.categories,
-          sellers: store.sellers.filter((s) => s.featured),
-          popular: store.products
+          categories: catalog.categories,
+          sellers: catalog.sellers.filter((s) => s.featured),
+          popular: catalog.products
             .filter((p) => p.stock > 0)
             .sort(popular)
             .slice(0, 4),
-          recommended: (await recommendations(ctx, store)).slice(0, 4),
+          recommended: (
+            await store.recommendations(ctx.user, guestInterests(ctx), catalog)
+          ).slice(0, 4),
         });
       }
       case "locales": {
-        const store = await catalog(ctx);
+        const catalog = await store.catalog();
         if (id) {
-          const seller = store.sellers.find((local) => local.id === id);
-          if (!seller) throw new HttpError(404, "No encontramos este local.");
+          const seller = catalog.sellers.find((local) => local.id === id);
+          if (!seller) fail(404, "No encontramos este local.");
           return answer({
             seller,
-            products: store.products
+            products: catalog.products
               .filter((p) => p.seller_id === id)
               .sort(popular),
           });
         }
-        const locales = store.sellers
+        const locales = catalog.sellers
           .filter(
             (local) =>
               query.get("historical") !== "1" ||
@@ -191,14 +180,14 @@ export async function GET(
         return answer({
           locales,
           sectors: [
-            ...new Set(store.sellers.map((local) => local.sector)),
+            ...new Set(catalog.sellers.map((local) => local.sector)),
           ].sort((a, b) => a.localeCompare(b, "es-CL")),
         });
       }
       case "catalog": {
-        const store = await catalog(ctx);
+        const catalog = await store.catalog();
         const q = normalize(query.get("q") ?? "");
-        const match = store.products.filter((p) => {
+        const match = catalog.products.filter((p) => {
           const searchable = normalize(
             [
               p.name,
@@ -237,29 +226,19 @@ export async function GET(
         );
         return answer({
           products: match,
-          categories: store.categories,
-          sellers: store.sellers,
-          materials: [...new Set(store.products.map((p) => p.material))].sort(
+          categories: catalog.categories,
+          sellers: catalog.sellers,
+          materials: [...new Set(catalog.products.map((p) => p.material))].sort(
             (a, b) => a.localeCompare(b, "es"),
           ),
         });
       }
       case "products": {
-        const store = await catalog(ctx);
-        const product = store.products.find((p) => p.slug === id);
-        if (!product)
-          throw new HttpError(404, "Esta pieza ya no está en la vitrina.");
-        if (ctx.db) {
-          const model = rows<Pick<Product, "model_url"> | null>(
-            await ctx.db
-              .from("products")
-              .select("model_url")
-              .eq("id", product.id)
-              .maybeSingle(),
-          );
-          product.model_url = model?.model_url ?? null;
-        }
-        const similar = store.products
+        const catalog = await store.catalog();
+        const found = catalog.products.find((p) => p.slug === id);
+        if (!found) fail(404, "Esta pieza ya no está en la vitrina.");
+        const product = await store.withModel(found!);
+        const similar = catalog.products
           .filter((p) => p.id !== product.id && p.stock > 0)
           .sort(
             (a, b) =>
@@ -267,117 +246,54 @@ export async function GET(
           )
           .slice(0, 4);
         const [ranking, coPurchaseIds] = await Promise.all([
-          recommendations(ctx, store),
-          ctx.db
-            ? ctx.db
-                .rpc("get_co_purchases", { p_product: product.id })
-                .then((result) =>
-                  rows<{ product_id: string }[]>(result).map(
-                    (entry) => entry.product_id,
-                  ),
-                )
-            : coPurchases(product, store.products, demo.orders).map(
-                (entry) => entry.id,
-              ),
+          store.recommendations(ctx.user, guestInterests(ctx), catalog),
+          store.coPurchases(product, catalog),
         ]);
-        const recommended = ranking
-          .filter((entry) => entry.product.id !== product.id)
-          .slice(0, 4);
-        const productsById = new Map(
-          store.products.map((entry) => [entry.id, entry]),
-        );
-        const alsoBought = coPurchaseIds.flatMap((id) => {
-          const entry = productsById.get(id);
-          return entry?.stock ? [entry] : [];
+        const byId = new Map(catalog.products.map((p) => [p.id, p]));
+        return answer({
+          product,
+          similar,
+          recommended: ranking
+            .filter((entry) => entry.product.id !== product.id)
+            .slice(0, 4),
+          alsoBought: coPurchaseIds.flatMap((pid) => {
+            const entry = byId.get(pid);
+            return entry?.stock ? [entry] : [];
+          }),
         });
-        return answer({ product, similar, recommended, alsoBought });
       }
       case "recommendations":
-        return answer(await recommendations(ctx, await catalog(ctx)));
+        return answer(
+          await store.recommendations(
+            ctx.user,
+            guestInterests(ctx),
+            await store.catalog(),
+          ),
+        );
       case "interests": {
         let saved = guestInterests(ctx);
-        if (ctx.user) {
-          const userId = ctx.user.id;
-          const stored = ctx.db
-            ? rows<{ category_id: string }[]>(
-                await ctx.db.from("interests").select("category_id"),
-              )
-            : demo.interests.filter((i) => i.user_id === userId);
-          saved = [...new Set([...saved, ...stored.map((i) => i.category_id)])];
-        }
-        return answer({ saved, categories: (await catalog(ctx)).categories });
+        if (ctx.user)
+          saved = [
+            ...new Set([...saved, ...(await store.savedInterests(ctx.user))]),
+          ];
+        return answer({ saved, categories: (await store.catalog()).categories });
       }
       case "orders": {
         const user = hasRole(ctx, "cliente");
-        return answer(await ordersFor(ctx, "user_id", user.id));
+        return answer(await store.ordersOf({ user_id: user.id }));
       }
       case "seller": {
         const seller = await shopFor(ctx);
-        const store = ctx.db ? null : demoCatalog(true);
-        const [products, categories, orders] = await Promise.all([
-          ctx.db
-            ? ctx.db
-                .from("products")
-                .select("*, category:categories(*)")
-                .eq("seller_id", seller.id)
-                .order("name")
-                .then((result) => rows<Product[]>(result))
-            : store!.products.filter((p) => p.seller_id === seller.id),
-          ctx.db
-            ? ctx.db
-                .from("categories")
-                .select()
-                .order("id")
-                .then((result) => rows(result))
-            : store!.categories,
-          ordersFor(ctx, "seller_id", seller.id),
+        const [workspace, orders] = await Promise.all([
+          store.sellerWorkspace(seller),
+          store.ordersOf({ seller_id: seller.id }),
         ]);
-        return answer({ seller, products, categories, orders });
+        return answer({ seller, ...workspace, orders });
       }
       case "admin": {
         hasRole(ctx, "admin");
-        if (!ctx.db)
-          return answer(analytics(demo.events, demo.orders, demo.sellers));
-        const db = ctx.db;
-        const cutoff = new Date(Date.now() - 30 * 86400000).toISOString();
-        const all = async <T>(
-          load: (
-            start: number,
-            end: number,
-          ) => PromiseLike<{
-            data: unknown;
-            error: { message: string } | null;
-          }>,
-        ) => {
-          const result: T[] = [];
-          for (let from = 0; ; from += 500) {
-            const page = rows<T[]>(await load(from, from + 499));
-            result.push(...page);
-            if (page.length < 500) return result;
-          }
-        };
-        const [events, orders, sellers] = await Promise.all([
-          all<Event>((from, to) =>
-            db
-              .from("events")
-              .select("id,session_id,kind,created_at")
-              .gte("created_at", cutoff)
-              .order("id")
-              .range(from, to),
-          ),
-          all<Order>((from, to) =>
-            db
-              .from("orders")
-              .select(
-                "id,user_id,seller_id,subtotal,total,commission,created_at",
-              )
-              .order("id")
-              .range(from, to),
-          ),
-          all<Pick<Seller, "id" | "origen">>((from, to) =>
-            db.from("sellers").select("id,origen").order("id").range(from, to),
-          ),
-        ]);
+        const since = new Date(Date.now() - 30 * 86400000).toISOString();
+        const { events, orders, sellers } = await store.adminData(since);
         return answer(analytics(events, orders, sellers));
       }
       default:
@@ -386,20 +302,17 @@ export async function GET(
   });
 }
 
-export async function POST(
-  request: Request,
-  options: { params: Promise<{ path?: string[] }> },
-) {
+export async function POST(request: Request, options: Params) {
   return handle(async () => {
     const origin = request.headers.get("origin");
     if (origin && new URL(origin).host !== new URL(request.url).host)
       fail(403, "Origen inválido.");
-    const [section, action] = await route(request, options);
+    const [section, action] = (await options.params).path ?? [];
     const ctx = await context(request);
+    const { store } = ctx;
     if (section === "seller" && action === "media") {
       await shopFor(ctx);
-      const form = await request.formData();
-      const file = form.get("image");
+      const file = (await request.formData()).get("image");
       if (
         !(file instanceof File) ||
         !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(
@@ -407,43 +320,16 @@ export async function POST(
         ) ||
         file.size < 1 ||
         file.size > 3 * 1024 * 1024
-      ) {
-        throw new HttpError(
-          400,
-          "Sube una foto JPG, PNG, WebP o AVIF de hasta 3 MB.",
-        );
-      }
-      const bytes = Buffer.from(await file.arrayBuffer());
-      const kind = file.type.split("/")[1];
-      const validMagic =
-        kind === "jpeg"
-          ? bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))
-          : kind === "png"
-            ? bytes
-                .subarray(0, 8)
-                .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-            : kind === "webp"
-              ? bytes.toString("ascii", 0, 4) === "RIFF" &&
-                bytes.toString("ascii", 8, 12) === "WEBP"
-              : bytes.toString("ascii", 4, 12) === "ftypavif" ||
-                bytes.toString("ascii", 4, 12) === "ftypavis";
-      if (!validMagic)
-        fail(
-          400,
-          "El contenido del archivo no corresponde al formato indicado.",
-        );
-      if (!ctx.db)
-        return answer({
-          url: "data:" + file.type + ";base64," + bytes.toString("base64"),
-        });
-      const bucket = ctx.db.storage.from("product-media");
-      const path = ctx.user!.id + "/" + randomUUID() + "." + kind;
-      const { error } = await bucket.upload(path, bytes, {
-        contentType: file.type,
-        cacheControl: "86400",
+      )
+        fail(400, "Sube una foto JPG, PNG, WebP o AVIF de hasta 3 MB.");
+      const image = file as File;
+      const bytes = Buffer.from(await image.arrayBuffer());
+      const kind = image.type.split("/")[1];
+      if (!imageMatchesType(bytes, kind))
+        fail(400, "El contenido del archivo no corresponde al formato indicado.");
+      return answer({
+        url: await store.uploadMedia(ctx.user!, bytes, image.type, kind),
       });
-      if (error) throw Error(error.message);
-      return answer({ url: bucket.getPublicUrl(path).data.publicUrl });
     }
     const body = (await request.json().catch(() => ({}))) as Record<
       string,
@@ -454,8 +340,7 @@ export async function POST(
     switch (section) {
       case "auth": {
         if (action === "logout") {
-          if (ctx.db) await ctx.db.auth.signOut();
-          else clearDemoAuth(ctx);
+          await store.logout();
           return answer({ ok: true });
         }
         const email = text(body.email, 200).toLowerCase();
@@ -466,51 +351,22 @@ export async function POST(
           password.length > 128
         )
           fail(400, "Revisa el correo y la contraseña.");
-        if (action !== "signup" && action !== "login")
-          fail(404, "Ruta desconocida.");
-        const name = text(body.name, 100);
-        if (action === "signup" && name.length < 2)
-          fail(400, "Ingresa un nombre.");
-        if (!ctx.db) {
-          const profile =
-            action === "signup"
-              ? await registerDemo(name, email, password)
-              : await authenticateDemo(email, password);
-          if (!profile) {
-            if (action === "signup")
-              throw new HttpError(409, "Ya existe una cuenta con ese correo.");
-            throw new HttpError(401, "Correo o contraseña incorrectos.");
-          }
-          setDemoAuth(ctx, profile.id);
-          return answer({ role: profile.role });
-        }
         if (action === "signup") {
-          const { data, error } = await ctx.db.auth.signUp({
-            email,
-            password,
-            options: { data: { name } },
-          });
-          if (error)
-            fail(400, "No pudimos registrar ese correo. Revisa tus datos.");
-          return answer({ role: "cliente", confirmation: !data.session });
+          const name = text(body.name, 100);
+          if (name.length < 2) fail(400, "Ingresa un nombre.");
+          const created = await store.signup(name, email, password);
+          if (!created)
+            fail(409, "No pudimos registrar ese correo. Puede que ya tenga una cuenta.");
+          return answer(created);
         }
-        const { data, error } = await ctx.db.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (error)
+        if (action !== "login") fail(404, "Ruta desconocida.");
+        const profile = await store.login(email, password);
+        if (!profile)
           fail(
             401,
             "Correo o contraseña incorrectos. Confirma tu correo si te registraste recién.",
           );
-        const profile = rows<{ role: Role } | null>(
-          await ctx.db
-            .from("profiles")
-            .select("role")
-            .eq("id", data.user!.id)
-            .maybeSingle(),
-        );
-        return answer({ role: profile?.role ?? "cliente" });
+        return answer({ role: profile!.role });
       }
       case "events": {
         const events = Array.isArray(body.events) ? body.events : [body];
@@ -524,8 +380,9 @@ export async function POST(
             (kind !== "visit" && !uuidPattern.test(product))
           )
             fail(400, "Evento inválido.");
-          await track(
-            ctx,
+          await store.track(
+            ctx.session,
+            ctx.user,
             kind as EventKind,
             kind === "visit" ? null : product,
           );
@@ -540,18 +397,10 @@ export async function POST(
         )
           fail(400, "Preferencias inválidas.");
         const ids = [...new Set(input as string[])];
-        const allowed = (await catalog(ctx)).categories;
+        const allowed = (await store.catalog()).categories;
         if (ids.some((id) => !allowed.some((cat) => cat.id === id)))
           fail(400, "Categoría inválida.");
-        if (ctx.user && ctx.db)
-          rows(await ctx.db.rpc("save_interests", { p_categories: ids }));
-        else if (ctx.user) {
-          const user = ctx.user;
-          demo.interests = [
-            ...demo.interests.filter((i) => i.user_id !== user.id),
-            ...ids.map((category_id) => ({ user_id: user.id, category_id })),
-          ];
-        }
+        if (ctx.user) await store.saveInterests(ctx.user, ids);
         setGuestInterests(ctx, ctx.user ? [] : ids);
         return answer({ ok: true });
       }
@@ -560,7 +409,7 @@ export async function POST(
         if (message.length < 3) fail(400, "Cuéntanos qué estás buscando.");
         limitAI(ctx);
         return answer(
-          await shoppingAnswer(message, (await catalog(ctx)).products),
+          await shoppingAnswer(message, (await store.catalog()).products),
         );
       }
       case "reviews": {
@@ -574,99 +423,19 @@ export async function POST(
           rating > 5
         )
           fail(400, "Selecciona una valoración entre 1 y 5.");
-        if (ctx.db) {
-          const { error } = await ctx.db.rpc("rate_product", {
-            p_product: product,
-            p_rating: rating,
-          });
-          if (error) fail(403, "Solo puedes valorar piezas que compraste.");
-        } else {
-          if (
-            !demo.orders.some(
-              (o) =>
-                o.user_id === user.id &&
-                o.items.some((item) => item.product_id === product),
-            )
-          )
-            fail(403, "Solo puedes valorar piezas que compraste.");
-          const previous = demo.reviews.find(
-            (r) => r.user_id === user.id && r.product_id === product,
-          );
-          const review = {
-            user_id: user.id,
-            product_id: product,
-            rating,
-            created_at: new Date().toISOString(),
-          };
-          if (previous) Object.assign(previous, review);
-          else demo.reviews.push(review);
-        }
+        await store.rate(user, product, rating);
         return answer({ ok: true });
       }
       case "checkout": {
         const user = hasRole(ctx, "cliente");
         const input = body as unknown as Checkout;
-        const validIds =
-          Array.isArray(input.items) &&
-          input.items.length >= 1 &&
-          input.items.length <= 30 &&
-          input.items.every(
-            (i) =>
-              i &&
-              typeof i.product_id === "string" &&
-              uuidPattern.test(i.product_id) &&
-              Number.isInteger(i.quantity) &&
-              i.quantity > 0 &&
-              i.quantity <= 20 &&
-              Number.isInteger(i.expected_price) &&
-              i.expected_price > 0 &&
-              i.expected_price <= 10_000_000,
-          );
-        if (
-          !validIds ||
-          new Set(input.items.map((i) => i.product_id)).size !==
-            input.items.length ||
-          typeof input.request_id !== "string" ||
-          !uuidPattern.test(input.request_id) ||
-          !["pickup", "shipping"].includes(input.delivery) ||
-          (input.delivery === "shipping" &&
-            (typeof input.address !== "string" ||
-              input.address.trim().length < 8 ||
-              input.address.length > 250))
-        ) {
+        if (!validCheckout(input))
           fail(400, "Revisa tu carrito y los datos de entrega.");
-        }
         if (input.payment === "declined")
           fail(402, "Pago simulado rechazado. Puedes volver a intentar.");
         if (input.payment !== "approved")
           fail(400, "Selecciona el pago de prueba.");
-        if (!ctx.db) {
-          try {
-            return answer(demoCheckout(user, ctx.session, input), 201);
-          } catch (error) {
-            return answer({ error: (error as Error).message }, 409);
-          }
-        }
-        const result = await ctx.db.rpc("checkout_orders", {
-          p_session: ctx.session,
-          p_request: input.request_id,
-          p_delivery: input.delivery,
-          p_address: input.address ?? null,
-          p_items: input.items,
-        });
-        if (result.error) {
-          if (result.error.code === "P0001") fail(409, result.error.message);
-          throw Error(result.error.message);
-        }
-        return answer(
-          rows<Order[]>(
-            await ctx.db
-              .from("orders")
-              .select(orderSelect)
-              .in("id", result.data as string[]),
-          ),
-          201,
-        );
+        return answer(await store.checkout(user, ctx.session, input), 201);
       }
       case "seller": {
         const seller = await shopFor(ctx);
@@ -691,53 +460,14 @@ export async function POST(
             !["preparing", "completed"].includes(status)
           )
             fail(400, "Estado inválido.");
-          if (ctx.db) {
-            const { error } = await ctx.db.rpc("set_order_status", {
-              p_order: id,
-              p_status: status,
-            });
-            if (error) fail(409, "El pedido no admite ese cambio de estado.");
-          } else {
-            const order = demo.orders.find(
-              (o) => o.id === id && o.seller_id === seller.id,
-            );
-            if (
-              !order ||
-              !(
-                (order.status === "paid" && status === "preparing") ||
-                (order.status === "preparing" && status === "completed")
-              )
-            ) {
-              throw new HttpError(
-                409,
-                "El pedido no admite ese cambio de estado.",
-              );
-            }
-            order.status = status as Order["status"];
-          }
+          await store.setOrderStatus(seller, id, status as OrderStatus);
           return answer({ ok: true });
         }
         if (action !== "products") fail(404, "Ruta desconocida.");
         const id = text(body.id, 40);
         if (id && !uuidPattern.test(id)) fail(400, "Producto inválido.");
         if (body.archive === true && id) {
-          if (ctx.db) {
-            const archived = rows<{ id: string }[]>(
-              await ctx.db
-                .from("products")
-                .update({ active: false })
-                .eq("id", id)
-                .eq("seller_id", seller.id)
-                .select("id"),
-            );
-            if (!archived.length) fail(404, "Producto no encontrado.");
-          } else {
-            const p = demo.products.find(
-              (row) => row.id === id && row.seller_id === seller.id,
-            );
-            if (!p) throw new HttpError(404, "Producto no encontrado.");
-            p.active = false;
-          }
+          await store.archiveProduct(seller, id);
           return answer({ ok: true });
         }
         const input: ProductInput = {
@@ -764,88 +494,26 @@ export async function POST(
           !Number.isInteger(input.stock) ||
           input.stock < 0 ||
           input.stock > 100000 ||
-          !safeImage(input.image, !ctx.db)
+          !store.isAllowedImage(input.image)
         )
           fail(
             400,
             "Completa los datos y revisa el precio, el stock y la imagen.",
           );
         if (
-          !(await catalog(ctx)).categories.some(
+          !(await store.catalog()).categories.some(
             (c) => c.id === input.category_id,
           )
         )
           fail(400, "Categoría inválida.");
-        if (ctx.db) {
-          const db = ctx.db;
-          if (id) {
-            const stockBaseline = body.expected_stock;
-            const stockChanged =
-              typeof stockBaseline !== "number" ||
-              input.stock !== stockBaseline;
-            const { stock, ...fields } = input;
-            let update = db
-              .from("products")
-              .update(stockChanged ? { ...fields, stock } : fields)
-              .eq("id", id)
-              .eq("seller_id", seller.id);
-            if (stockChanged && typeof stockBaseline === "number")
-              update = update.eq("stock", stockBaseline);
-            const updated = rows<{ id: string }[]>(await update.select("id"));
-            if (!updated.length)
-              fail(
-                409,
-                "El producto o su stock cambiaron. Actualiza la página y vuelve a intentarlo.",
-              );
-          } else
-            rows(
-              await db.from("products").insert({
-                ...input,
-                seller_id: seller.id,
-                slug:
-                  (slugify(input.name) || "pieza") +
-                  "-" +
-                  randomUUID().slice(0, 8),
-              }),
-            );
-        } else if (id) {
-          const p = demo.products.find(
-            (row) => row.id === id && row.seller_id === seller.id,
-          );
-          if (!p) throw new HttpError(404, "Producto no encontrado.");
-          const stockBaseline = body.expected_stock;
-          const stockChanged =
-            typeof stockBaseline !== "number" || input.stock !== stockBaseline;
-          if (
-            stockChanged &&
-            typeof stockBaseline === "number" &&
-            p.stock !== stockBaseline
-          )
-            fail(
-              409,
-              "El stock cambió. Actualiza la página y vuelve a intentarlo.",
-            );
-          if (p.active && p.price !== input.price)
-            demo.priceHistory.push({
-              product_id: id,
-              price: p.price,
-              changed_at: new Date().toISOString(),
-            });
-          Object.assign(p, input, {
-            stock: stockChanged ? input.stock : p.stock,
-          });
-        } else {
-          const newId = randomUUID();
-          demo.products.push({
-            ...input,
-            id: newId,
-            seller_id: seller.id,
-            slug: (slugify(input.name) || "pieza") + "-" + newId.slice(0, 8),
-            reference_price: null,
-            model_url: null,
-            images: [],
-          });
-        }
+        await store.saveProduct(seller, {
+          id: id || undefined,
+          input,
+          expectedStock:
+            typeof body.expected_stock === "number"
+              ? body.expected_stock
+              : undefined,
+        });
         return answer({ ok: true });
       }
       default:

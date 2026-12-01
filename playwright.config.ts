@@ -4,6 +4,7 @@ const port = Number(process.env.VITRINA_TEST_PORT ?? 3100);
 const baseURL = "http://localhost:" + port;
 export default defineConfig({
   testDir: "./tests",
+  testIgnore: "unit/**",
   workers: 1,
   timeout: 90_000,
   expect: { timeout: 15_000 },

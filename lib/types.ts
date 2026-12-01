@@ -120,8 +120,6 @@ export type Checkout = {
   payment: "approved" | "declined";
   request_id: string;
 };
-export const SHIPPING_THRESHOLD = 45000;
-export const SHIPPING_FEE = 3990;
 export const clp = (value: number) =>
   new Intl.NumberFormat("es-CL", {
     style: "currency",

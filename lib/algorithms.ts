@@ -7,13 +7,30 @@ import type {
 } from "./types";
 
 const DAY = 86_400_000;
-export const within = (date: string, days: number) =>
-  Date.parse(date) >= Date.now() - days * DAY;
+
+// ParÃ¡metros del recomendador hÃ­brido. ProducciÃ³n ejecuta la misma fÃ³rmula en
+// SQL (get_recommendations y get_co_purchases); tests/unit/recomendador.test.ts
+// comprueba que ambas versiones usen estos nÃºmeros y den el mismo ranking.
+export const RECOMMENDER = {
+  blend: { content: 0.5, collaborative: 0.3, popularity: 0.2 },
+  similarity: { category: 0.5, material: 0.3, price: 0.2 },
+  weights: { view: 1, add_to_cart: 3, purchase: 5 },
+  historyStrength: { purchase: 1, view: 0.85 },
+  interestBonus: 0.65,
+  popularity: { sales: 0.7, rating: 0.3 },
+  neighbors: 8,
+  windowDays: 90,
+  coPurchase: { minBuyers: 2, limit: 4 },
+} as const;
+
+export const within = (date: string, days: number, now = Date.now()) =>
+  Date.parse(date) >= now - days * DAY;
 export function similarity(a: Product, b: Product) {
+  const w = RECOMMENDER.similarity;
   return (
-    (a.category_id === b.category_id ? 0.5 : 0) +
-    (a.material.toLowerCase() === b.material.toLowerCase() ? 0.3 : 0) +
-    0.2 * (1 - Math.abs(a.price - b.price) / Math.max(a.price, b.price))
+    (a.category_id === b.category_id ? w.category : 0) +
+    (a.material.toLowerCase() === b.material.toLowerCase() ? w.material : 0) +
+    w.price * (1 - Math.abs(a.price - b.price) / Math.max(a.price, b.price))
   );
 }
 
@@ -21,8 +38,14 @@ export function coPurchases(
   product: Product,
   candidates: Product[],
   orders: Order[],
+  now = Date.now(),
 ) {
-  const recent = orders.filter((order) => within(order.created_at, 90));
+  // Igual que get_co_purchases: una pieza archivada no genera sugerencias.
+  if (!product.active) return [];
+  const { minBuyers, limit } = RECOMMENDER.coPurchase;
+  const recent = orders.filter((order) =>
+    within(order.created_at, RECOMMENDER.windowDays, now),
+  );
   const buyers = new Set(
     recent
       .filter((order) =>
@@ -39,16 +62,19 @@ export function coPurchases(
     }
   }
   return candidates
-    .filter((candidate) => candidate.id !== product.id && candidate.stock > 0)
+    .filter(
+      (candidate) =>
+        candidate.id !== product.id && candidate.active && candidate.stock > 0,
+    )
     .map((candidate) => ({
       product: candidate,
       count: matches.get(candidate.id)?.size ?? 0,
     }))
-    .filter(({ count }) => count >= 2)
+    .filter(({ count }) => count >= minBuyers)
     .sort(
       (a, b) => b.count - a.count || a.product.id.localeCompare(b.product.id),
     )
-    .slice(0, 4)
+    .slice(0, limit)
     .map(({ product: candidate }) => candidate);
 }
 export function recommend(
@@ -56,14 +82,18 @@ export function recommend(
   interactions: Interaction[],
   userId: string | undefined,
   interests: string[],
+  now = Date.now(),
 ): Recommendation[] {
+  const R = RECOMMENDER;
   const all = new Map(products.map((p) => [p.id, p]));
   const eligible = products.filter((p) => p.active && p.stock > 0);
   const maxSales = Math.max(1, ...eligible.map((p) => p.recent_sales));
   const vectors = new Map<string, Map<string, number>>();
   const history = new Map<string, number>();
-  const weights = { view: 1, add_to_cart: 3, purchase: 5 };
-  for (const it of interactions.filter((i) => within(i.created_at, 90))) {
+  const weights = R.weights;
+  for (const it of interactions.filter((i) =>
+    within(i.created_at, R.windowDays, now),
+  )) {
     const vector = vectors.get(it.user_id) ?? new Map();
     vector.set(
       it.product_id,
@@ -75,7 +105,9 @@ export function recommend(
         it.product_id,
         Math.max(
           history.get(it.product_id) ?? 0,
-          it.kind === "purchase" ? 1 : 0.85,
+          it.kind === "purchase"
+            ? R.historyStrength.purchase
+            : R.historyStrength.view,
         ),
       );
     }
@@ -100,12 +132,14 @@ export function recommend(
         }))
         .filter((n) => n.cosine > 0)
         .sort((a, b) => b.cosine - a.cosine || a.id.localeCompare(b.id))
-        .slice(0, 8)
+        .slice(0, R.neighbors)
     : [];
   const denominator = neighbors.reduce((sum, n) => sum + n.cosine, 0) || 1;
   return eligible
     .map((product) => {
-      let content = interests.includes(product.category_id) ? 0.65 : 0;
+      let content = interests.includes(product.category_id)
+        ? R.interestBonus
+        : 0;
       for (const [id, strength] of history) {
         const seen = all.get(id);
         if (seen)
@@ -118,15 +152,18 @@ export function recommend(
           0,
         ) / denominator;
       const popularity =
-        (0.7 * product.recent_sales) / maxSales +
-        (0.3 * product.recent_rating) / 5;
+        (R.popularity.sales * product.recent_sales) / maxSales +
+        (R.popularity.rating * product.recent_rating) / 5;
       return {
         product,
         scores: {
           content,
           collaborative,
           popularity,
-          total: 0.5 * content + 0.3 * collaborative + 0.2 * popularity,
+          total:
+            R.blend.content * content +
+            R.blend.collaborative * collaborative +
+            R.blend.popularity * popularity,
         },
       };
     })
@@ -142,13 +179,14 @@ export function analytics(
   events: Event[],
   orders: Order[],
   sellers: { id: string; origen: string }[],
+  now = Date.now(),
 ) {
   const historical = sellers.filter(
     (seller) => seller.origen === "ex_locatario_mercado",
   );
   const sellersWithSales = new Set(orders.map((order) => order.seller_id));
-  const recent = events.filter((e) => within(e.created_at, 30));
-  const sales = orders.filter((o) => within(o.created_at, 30));
+  const recent = events.filter((e) => within(e.created_at, 30, now));
+  const sales = orders.filter((o) => within(o.created_at, 30, now));
   const sets = (kind: Event["kind"]) =>
     new Set(recent.filter((e) => e.kind === kind).map((e) => e.session_id));
   const sessions = new Set([
@@ -164,7 +202,7 @@ export function analytics(
   const total = sales.reduce((sum, o) => sum + o.total, 0);
   const commission = orders.reduce((sum, o) => sum + o.commission, 0);
   const daily = Array.from({ length: 14 }, (_, i) => {
-    const date = new Date(Date.now() - (13 - i) * DAY);
+    const date = new Date(now - (13 - i) * DAY);
     const day = dayFormat.format(date);
     const matching = sales.filter(
       (o) => dayFormat.format(new Date(o.created_at)) === day,
@@ -189,7 +227,7 @@ export function analytics(
     ticket: sales.length ? Math.round(total / sales.length) : 0,
     commission,
     daily,
-    segments: rfm(orders),
+    segments: rfm(orders, now),
     reactivated: historical.filter((seller) => sellersWithSales.has(seller.id))
       .length,
     historicalSellers: historical.length,
@@ -206,13 +244,10 @@ const labelFormat = new Intl.DateTimeFormat("es-CL", {
   month: "short",
 });
 
-function rfm(orders: Order[]) {
+export function rfm(orders: Order[], now = Date.now()) {
   const byUser = new Map<string, [number, number, number]>();
-  for (const o of orders.filter((o) => within(o.created_at, 90))) {
-    const age = Math.max(
-      0,
-      Math.floor((Date.now() - Date.parse(o.created_at)) / DAY),
-    );
+  for (const o of orders.filter((o) => within(o.created_at, 90, now))) {
+    const age = Math.max(0, Math.floor((now - Date.parse(o.created_at)) / DAY));
     const [r, f, m] = byUser.get(o.user_id) ?? [age, 0, 0];
     byUser.set(o.user_id, [Math.min(r, age), f + 1, m + o.subtotal]);
   }

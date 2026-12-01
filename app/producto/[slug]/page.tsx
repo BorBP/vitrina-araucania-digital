@@ -26,12 +26,8 @@ import {
 } from "@/components/products";
 import { ErrorState, Loading, useStore } from "@/components/shell";
 import { emit, useResource } from "@/lib/client";
-import {
-  clp,
-  SHIPPING_THRESHOLD,
-  type Product,
-  type Recommendation,
-} from "@/lib/types";
+import { SHIPPING_THRESHOLD } from "@/lib/comercio";
+import { clp, type Product, type Recommendation } from "@/lib/types";
 
 export default function ProductPage() {
   const { slug } = useParams<{ slug: string }>();

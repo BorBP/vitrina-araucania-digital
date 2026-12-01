@@ -140,3 +140,10 @@ Para usar Supabase local, activa Docker y ejecuta `npx supabase start`. Copia el
 4. Ejecuta `npx vercel --prod`. Configura el Site URL HTTPS en Supabase Auth y prueba las cuentas de cada rol al publicarlo.
 
 Para recibir usuarios reales, usa un proyecto independiente con las migraciones y sin el seed de credenciales públicas. Quedan pendientes la operación de una pasarela real y el canal de privacidad a cargo del operador.
+
+## Pruebas
+
+- `npm test`: pruebas unitarias con Vitest, que no necesitan navegador ni conexión. Cubren las reglas de comercio, el contrato de la Tienda con el adaptador en memoria y el recomendador. También ejecutan las migraciones y la semilla en un Postgres embebido (PGlite) para comprobar que el SQL de producción da el mismo ranking que el TypeScript.
+- `npm run test:e2e`: recorridos completos con Playwright en modo demo.
+
+La arquitectura y sus términos están explicados en `GLOSSARY.md`.

@@ -16,7 +16,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { groupCart } from "@/components/cart";
 import { ErrorState, useStore } from "@/components/shell";
 import { api } from "@/lib/client";
-import { clp, SHIPPING_FEE, SHIPPING_THRESHOLD, type Order } from "@/lib/types";
+import { SHIPPING_FEE, SHIPPING_THRESHOLD, shippingFee } from "@/lib/comercio";
+import { clp, type Order } from "@/lib/types";
 
 export default function CheckoutPage() {
   const { user, ready, cart, clear, refreshCart } = useStore();
@@ -30,11 +31,10 @@ export default function CheckoutPage() {
   const token = useRef<{ details: string; id: string } | null>(null);
   const groups = groupCart(cart);
   const subtotal = groups.reduce((sum, group) => sum + group.subtotal, 0);
-  const fee =
-    delivery === "shipping"
-      ? groups.filter((g) => g.subtotal < SHIPPING_THRESHOLD).length *
-        SHIPPING_FEE
-      : 0;
+  const fee = groups.reduce(
+    (sum, group) => sum + shippingFee(group.subtotal, delivery),
+    0,
+  );
   async function advance(event: FormEvent) {
     event.preventDefault();
     if (step < 2) {
