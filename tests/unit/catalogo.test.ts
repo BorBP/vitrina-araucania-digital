@@ -88,7 +88,10 @@ describe("vistas", () => {
     }));
     const soldOut = { ...catalog.products[1], stock: 0 };
     const view = productView(
-      { ...catalog, products: [...catalog.products.slice(2), product, soldOut] },
+      {
+        ...catalog,
+        products: [...catalog.products.slice(2), product, soldOut],
+      },
       product,
       ranking,
       [soldOut.id],

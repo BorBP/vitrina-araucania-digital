@@ -11,7 +11,14 @@ import { CART_LIMITS } from "@/lib/comercio";
 import type { CartLine, Product } from "@/lib/types";
 
 const piece = (id: string, stock = 5, price = 10000) =>
-  ({ id, name: "Pieza " + id, stock, price, image: "/fotos/x.webp", images: [] }) as unknown as Product;
+  ({
+    id,
+    name: "Pieza " + id,
+    stock,
+    price,
+    image: "/fotos/x.webp",
+    images: [],
+  }) as unknown as Product;
 
 describe("carrito", () => {
   it("agrega y suma unidades sin pasar el stock", () => {
@@ -53,9 +60,9 @@ describe("carrito", () => {
 
   it("guarda sin fotos base64 y migra fotos antiguas al restaurar", () => {
     const heavy = { ...piece("a"), image: "data:image/png;base64,AAAA" };
-    expect(cartSnapshot([{ product: heavy, quantity: 1 }])[0].product.image).toBe(
-      "/fotos/rubro-ceramica.webp",
-    );
+    expect(
+      cartSnapshot([{ product: heavy, quantity: 1 }])[0].product.image,
+    ).toBe("/fotos/rubro-ceramica.webp");
     const old = { ...piece("a"), image: "/art/pieza-3.svg" };
     expect(restoreCart([{ product: old, quantity: 1 }])[0].product.image).toBe(
       "/fotos/pieza-3.webp",
@@ -70,7 +77,14 @@ describe("token anti doble cobro", () => {
 
   it("reintentar la misma compra reusa el request_id", () => {
     const first = checkoutRequest(cart, "pickup", "", "approved", null, id);
-    const retry = checkoutRequest(cart, "pickup", "", "approved", first.token, id);
+    const retry = checkoutRequest(
+      cart,
+      "pickup",
+      "",
+      "approved",
+      first.token,
+      id,
+    );
     expect(retry.body.request_id).toBe(first.body.request_id);
   });
 

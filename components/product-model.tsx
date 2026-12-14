@@ -11,6 +11,8 @@ import {
 import type { ModelViewerElement } from "@google/model-viewer";
 
 declare module "react" {
+  // React 19 exige declarar elementos web personalizados dentro del namespace JSX.
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace JSX {
     interface IntrinsicElements {
       "model-viewer": DetailedHTMLProps<

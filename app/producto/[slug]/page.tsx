@@ -108,30 +108,48 @@ function ProductDetail({
           )}
           <div className="product-information">
             <details open>
-              <summary>Descripción <ChevronDown size={17} /></summary>
+              <summary>
+                Descripción <ChevronDown size={17} />
+              </summary>
               <p>{p.description}</p>
             </details>
             <details>
-              <summary>Materiales <ChevronDown size={17} /></summary>
+              <summary>
+                Materiales <ChevronDown size={17} />
+              </summary>
               <p>{p.material}</p>
             </details>
             <details>
-              <summary>Despacho y retiro <ChevronDown size={17} /></summary>
-              <p>Despacho a todo Chile. El envío es gratis para compras sobre {clp(SHIPPING_THRESHOLD)} por local. También puedes coordinar el retiro con el local.</p>
+              <summary>
+                Despacho y retiro <ChevronDown size={17} />
+              </summary>
+              <p>
+                Despacho a todo Chile. El envío es gratis para compras sobre{" "}
+                {clp(SHIPPING_THRESHOLD)} por local. También puedes coordinar el
+                retiro con el local.
+              </p>
             </details>
             <details>
-              <summary>Reseñas ({p.rating_count}) <ChevronDown size={17} /></summary>
-              <p>{p.rating_count
-                ? "Promedio de valoraciones recientes: " + p.recent_rating.toLocaleString("es-CL", { maximumFractionDigits: 1 }) + " de 5."
-                : "Esta pieza aún no tiene valoraciones recientes."}</p>
-              <Link className="arrow-link" href="/pedidos">Valorar una compra <ArrowRight size={15} /></Link>
+              <summary>
+                Reseñas ({p.rating_count}) <ChevronDown size={17} />
+              </summary>
+              <p>
+                {p.rating_count
+                  ? "Promedio de valoraciones recientes: " +
+                    p.recent_rating.toLocaleString("es-CL", {
+                      maximumFractionDigits: 1,
+                    }) +
+                    " de 5."
+                  : "Esta pieza aún no tiene valoraciones recientes."}
+              </p>
+              <Link className="arrow-link" href="/pedidos">
+                Valorar una compra <ArrowRight size={15} />
+              </Link>
             </details>
           </div>
         </section>
         <section className="detail-copy" aria-label="Información de compra">
-          <p className="eyebrow">
-            {p.category.name}
-          </p>
+          <p className="eyebrow">{p.category.name}</p>
           <h1>{p.name}</h1>
           <Link className="shop-link" href={"/locales/" + p.seller_id}>
             <MapPin size={16} /> Local {p.seller.local_number} · {p.seller.name}{" "}

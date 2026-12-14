@@ -49,12 +49,12 @@ describe("reglas de comercio", () => {
       { product: piece("b", "local-2", 5000), quantity: 1 },
       { product: piece("c", "local-1", 3000), quantity: 1 },
     ]);
-    expect(groups.map((g) => [g.seller_id, g.subtotal, g.items.length])).toEqual(
-      [
-        ["local-1", 23000, 2],
-        ["local-2", 5000, 1],
-      ],
-    );
+    expect(
+      groups.map((g) => [g.seller_id, g.subtotal, g.items.length]),
+    ).toEqual([
+      ["local-1", 23000, 2],
+      ["local-2", 5000, 1],
+    ]);
   });
 
   it("solo permite pagado → en preparación → entregado", () => {

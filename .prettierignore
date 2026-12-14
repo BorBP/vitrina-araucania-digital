@@ -1,0 +1,12 @@
+.next/
+node_modules/
+out/
+playwright-report/
+test-results/
+package-lock.json
+next-env.d.ts
+data/demo.json
+data/fotos-creditos.json
+supabase/seed.sql
+public/fonts/
+AGENTS.md

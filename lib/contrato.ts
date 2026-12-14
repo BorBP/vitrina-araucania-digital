@@ -83,8 +83,7 @@ export const rutas = {
   me: r<MeResponse>("me"),
   inicio: (cacheKey?: string) => r<HomeResponse>("home" + query(cacheKey)),
   locales: (params?: string) => r<LocalesResponse>("locales" + query(params)),
-  local: (id: string) =>
-    r<LocalResponse>("locales/" + encodeURIComponent(id)),
+  local: (id: string) => r<LocalResponse>("locales/" + encodeURIComponent(id)),
   catalogo: (params?: string) => r<CatalogResponse>("catalog" + query(params)),
   ficha: (slug: string) =>
     r<ProductDetail>("products/" + encodeURIComponent(slug)),

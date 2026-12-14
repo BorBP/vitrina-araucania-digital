@@ -43,11 +43,7 @@ async function all<T>(
   }
 }
 
-export function supabaseStore(
-  url: string,
-  key: string,
-  jar: CookieJar,
-): Store {
+export function supabaseStore(url: string, key: string, jar: CookieJar): Store {
   const db: SupabaseClient = createServerClient(url, key, {
     cookies: {
       getAll: () => jar.getAll(),
@@ -59,7 +55,11 @@ export function supabaseStore(
   });
   const profile = async (id: string) =>
     rows<Profile | null>(
-      await db.from("profiles").select("id,name,role").eq("id", id).maybeSingle(),
+      await db
+        .from("profiles")
+        .select("id,name,role")
+        .eq("id", id)
+        .maybeSingle(),
     );
 
   return {
@@ -68,7 +68,9 @@ export function supabaseStore(
     async currentUser() {
       const hasSession = jar
         .getAll()
-        .some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+        .some(
+          (c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"),
+        );
       if (!hasSession) return null;
       const { data } = await db.auth.getUser();
       return data.user ? profile(data.user.id) : null;

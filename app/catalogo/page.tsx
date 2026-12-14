@@ -23,7 +23,9 @@ function Catalog() {
   const { data, error } = useResource(rutas.catalogo(query));
   const [page, setPage] = useState({ query, count: 12 });
   const count = page.query === query ? page.count : 12;
-  const activeCategory = data?.categories.find((c) => c.slug === params.get("category"));
+  const activeCategory = data?.categories.find(
+    (c) => c.slug === params.get("category"),
+  );
   const activeSeller = data?.sellers.find((s) => s.id === params.get("seller"));
   function apply(form: FormData) {
     const next = new URLSearchParams();
@@ -35,16 +37,27 @@ function Catalog() {
   return (
     <div className="wrap interior">
       <p className="breadcrumbs">
-        <Link href="/">Inicio</Link> / {activeCategory ? (
-          <><Link href="/catalogo">Catálogo</Link> / <span>{activeCategory.name}</span></>
-        ) : <span>Catálogo</span>}
+        <Link href="/">Inicio</Link> /{" "}
+        {activeCategory ? (
+          <>
+            <Link href="/catalogo">Catálogo</Link> /{" "}
+            <span>{activeCategory.name}</span>
+          </>
+        ) : (
+          <span>Catálogo</span>
+        )}
       </p>
       <div className="page-heading">
-        <h1>{activeSeller?.name ?? activeCategory?.name ?? "Catálogo de artesanía"}</h1>
+        <h1>
+          {activeSeller?.name ??
+            activeCategory?.name ??
+            "Catálogo de artesanía"}
+        </h1>
         <p>
           {activeSeller
             ? activeSeller.story
-            : activeCategory?.description ?? "Piezas hechas a mano por los locales de La Araucanía."}
+            : (activeCategory?.description ??
+              "Piezas hechas a mano por los locales de La Araucanía.")}
         </p>
       </div>
       <div className="catalog-layout">
@@ -186,9 +199,8 @@ function Catalog() {
                 value={params.get("sort") ?? ""}
                 onChange={(e) => {
                   const n = new URLSearchParams(query);
-                  e.target.value
-                    ? n.set("sort", e.target.value)
-                    : n.delete("sort");
+                  if (e.target.value) n.set("sort", e.target.value);
+                  else n.delete("sort");
                   router.push("/catalogo?" + n.toString());
                 }}
               >

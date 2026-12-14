@@ -85,7 +85,8 @@ export function canReview(
 
 export const MESSAGES = {
   stockChanged: "El stock cambió. Revisa las cantidades de tu carrito",
-  priceChanged: "El precio cambió. Actualiza el carrito para confirmar el total",
+  priceChanged:
+    "El precio cambió. Actualiza el carrito para confirmar el total",
   badTransition: "El pedido no admite ese cambio de estado.",
   reviewNeedsPurchase: "Solo puedes valorar piezas que compraste.",
   productConflict:

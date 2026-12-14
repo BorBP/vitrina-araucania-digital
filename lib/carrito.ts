@@ -18,7 +18,10 @@ export function addToCart(
     };
   if ((current?.quantity ?? 0) >= maxUnits(product))
     return { cart, added: false, notice: "Ya tienes el máximo disponible." };
-  const quantity = Math.min((current?.quantity ?? 0) + count, maxUnits(product));
+  const quantity = Math.min(
+    (current?.quantity ?? 0) + count,
+    maxUnits(product),
+  );
   return {
     cart: current
       ? cart.map((line) =>

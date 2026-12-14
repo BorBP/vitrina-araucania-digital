@@ -25,7 +25,10 @@ export const popular = (a: Product, b: Product) =>
   a.id.localeCompare(b.id);
 
 const topInStock = (products: Product[], limit = 4) =>
-  products.filter((p) => p.stock > 0).sort(popular).slice(0, limit);
+  products
+    .filter((p) => p.stock > 0)
+    .sort(popular)
+    .slice(0, limit);
 
 export type CatalogFilters = {
   q?: string;

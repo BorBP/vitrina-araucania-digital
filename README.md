@@ -25,29 +25,29 @@ El modo demo funciona sin configurar Supabase. El carrito se guarda en el navega
 
 ### Cuentas de prueba
 
-| Perfil | Correo | Pantalla |
-| --- | --- | --- |
-| Cliente | `cliente@vitrina.example` | Mis pedidos, carrito y checkout |
-| Vendedor | `vendedor@vitrina.example` | Local 34, Hebra del Bosque |
-| Administrador | `admin@vitrina.example` | Indicadores de compra y reactivación |
+| Perfil        | Correo                     | Pantalla                             |
+| ------------- | -------------------------- | ------------------------------------ |
+| Cliente       | `cliente@vitrina.example`  | Mis pedidos, carrito y checkout      |
+| Vendedor      | `vendedor@vitrina.example` | Local 34, Hebra del Bosque           |
+| Administrador | `admin@vitrina.example`    | Indicadores de compra y reactivación |
 
 Usa `AraucaniaDemo26!` como contraseña. En `/acceso` hay botones de acceso rápido para las tres cuentas cuando está activo el modo demo. En Supabase las cuentas de prueba están disponibles al cargar el seed.
 
 ## Recorridos
 
-| Pantalla | Qué probar |
-| --- | --- |
-| Inicio | Usa la búsqueda principal con «Bufanda Bruma». Abre un rubro para ver sus locales. |
-| Catálogo | Filtra por categoría, precio, material, comuna, local o pasillo. Activa «Locatarios del Mercado» para acotar a los locales históricos de muestra. |
-| Locales | En `/locales` activa «Locatarios del Mercado» y selecciona «Textiles y lana». Entra a Hebra del Bosque para ver el número de local, el sello, la historia ficticia y su catálogo. |
-| Ficha y RA | Abre `/producto/jarron-volcan`. Revisa stock, valoraciones y el ranking personalizado. Selecciona «Ver en tu espacio» para girar el modelo en el escritorio o colocarlo con la cámara de un celular compatible. Comparte la ficha por WhatsApp, Facebook o X. |
-| Compra | Agrega Manta Pewén y Jarrón Volcán. El carrito agrupa por local. Entra como cliente y completa los pasos de entrega, pago de prueba y revisión. Prueba los resultados aprobado y rechazado. La aprobación genera un pedido por local, descuenta stock y registra la venta. |
-| Vendedor | Crea una ficha, sube una imagen, ajusta precio y stock, y archiva el producto. Revisa «Pedidos» y «Ventas». El editor puede generar una descripción a partir de lo que escribas. |
-| Administración | Revisa «Locatarios reactivados digitalmente», las métricas de compra y los segmentos RFM. El primer indicador cuenta locales con origen histórico y al menos una venta registrada. |
-| Registro e intereses | Crea una cuenta de cliente en `/acceso` para pasar a `/preferencias`. Elige tus rubros para personalizar el inicio. |
-| Recomendaciones | Revisa «Recomendado para ti», «Similares» y «Quienes compraron esto también…» en la ficha. Abre «¿Por qué te lo recomendamos?» para ver los puntajes de contenido, afinidad colaborativa y popularidad. |
-| Ayuda de compra | Abre el chat «Ayuda de compra» y pide «Busco un regalo de lana bajo $20.000». |
-| Privacidad | Abre `/privacidad` desde el pie de página para conocer los datos que usa el marketplace y quién puede acceder a ellos. |
+| Pantalla             | Qué probar                                                                                                                                                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inicio               | Usa la búsqueda principal con «Bufanda Bruma». Abre un rubro para ver sus locales.                                                                                                                                                                                         |
+| Catálogo             | Filtra por categoría, precio, material, comuna, local o pasillo. Activa «Locatarios del Mercado» para acotar a los locales históricos de muestra.                                                                                                                          |
+| Locales              | En `/locales` activa «Locatarios del Mercado» y selecciona «Textiles y lana». Entra a Hebra del Bosque para ver el número de local, el sello, la historia ficticia y su catálogo.                                                                                          |
+| Ficha y RA           | Abre `/producto/jarron-volcan`. Revisa stock, valoraciones y el ranking personalizado. Selecciona «Ver en tu espacio» para girar el modelo en el escritorio o colocarlo con la cámara de un celular compatible. Comparte la ficha por WhatsApp, Facebook o X.              |
+| Compra               | Agrega Manta Pewén y Jarrón Volcán. El carrito agrupa por local. Entra como cliente y completa los pasos de entrega, pago de prueba y revisión. Prueba los resultados aprobado y rechazado. La aprobación genera un pedido por local, descuenta stock y registra la venta. |
+| Vendedor             | Crea una ficha, sube una imagen, ajusta precio y stock, y archiva el producto. Revisa «Pedidos» y «Ventas». El editor puede generar una descripción a partir de lo que escribas.                                                                                           |
+| Administración       | Revisa «Locatarios reactivados digitalmente», las métricas de compra y los segmentos RFM. El primer indicador cuenta locales con origen histórico y al menos una venta registrada.                                                                                         |
+| Registro e intereses | Crea una cuenta de cliente en `/acceso` para pasar a `/preferencias`. Elige tus rubros para personalizar el inicio.                                                                                                                                                        |
+| Recomendaciones      | Revisa «Recomendado para ti», «Similares» y «Quienes compraron esto también…» en la ficha. Abre «¿Por qué te lo recomendamos?» para ver los puntajes de contenido, afinidad colaborativa y popularidad.                                                                    |
+| Ayuda de compra      | Abre el chat «Ayuda de compra» y pide «Busco un regalo de lana bajo $20.000».                                                                                                                                                                                              |
+| Privacidad           | Abre `/privacidad` desde el pie de página para conocer los datos que usa el marketplace y quién puede acceder a ellos.                                                                                                                                                     |
 
 ## Arquitectura headless
 
@@ -65,15 +65,15 @@ Next.js App Router + React + Tailwind     Futuro cliente móvil
 
 La interfaz pide y modifica datos mediante rutas HTTP JSON. Las imágenes se leen como recursos estáticos o desde Storage. La API usa la cookie de Supabase Auth y la clave publicable. Las políticas aplican por comprador, vendedor o administrador. Un cliente móvil podría usar los mismos recursos con un cliente HTTP que gestione la cookie.
 
-| Ruta de API | Uso |
-| --- | --- |
-| `GET /api/home`, `/api/catalog`, `/api/products/:slug` | Portada, búsqueda y ficha |
-| `GET /api/locales`, `/api/locales/:id` | Rubros, filtro histórico y catálogo de cada local |
-| `GET /api/recommendations`, `GET/POST /api/interests` | Ranking y preferencias |
-| `GET /api/me`, `POST /api/auth/:action` | Sesión y acceso |
-| `POST /api/checkout`, `GET /api/orders`, `POST /api/reviews` | Compra de prueba, pedidos y valoraciones |
-| `GET /api/seller`, `POST /api/seller/{products,orders,media,description}` | Gestión de un local |
-| `GET /api/admin`, `POST /api/events`, `POST /api/assistant` | Indicadores, navegación y ayuda de compra |
+| Ruta de API                                                               | Uso                                               |
+| ------------------------------------------------------------------------- | ------------------------------------------------- |
+| `GET /api/home`, `/api/catalog`, `/api/products/:slug`                    | Portada, búsqueda y ficha                         |
+| `GET /api/locales`, `/api/locales/:id`                                    | Rubros, filtro histórico y catálogo de cada local |
+| `GET /api/recommendations`, `GET/POST /api/interests`                     | Ranking y preferencias                            |
+| `GET /api/me`, `POST /api/auth/:action`                                   | Sesión y acceso                                   |
+| `POST /api/checkout`, `GET /api/orders`, `POST /api/reviews`              | Compra de prueba, pedidos y valoraciones          |
+| `GET /api/seller`, `POST /api/seller/{products,orders,media,description}` | Gestión de un local                               |
+| `GET /api/admin`, `POST /api/events`, `POST /api/assistant`               | Indicadores, navegación y ayuda de compra         |
 
 El local es la entidad publicada en `sellers`. Registra `origen` (`ex_locatario_mercado` o `artesano_regional`), `local_number`, `historical_stall` opcional, `sector` e `is_demo`. En público, cada ficha usa ese número, rubro, catálogo y sello correspondiente. El checkout valida la identidad, el precio y el stock en el servidor, deduplica reintentos y genera un pedido por local. Cobra una comisión simulada del 10 % sobre piezas. El despacho cuesta $3.990 por local bajo $45.000 y es gratuito desde ese monto.
 
@@ -90,13 +90,13 @@ El local es la entidad publicada en `sellers`. Registra `origen` (`ex_locatario_
 
 ### Archivos
 
-| Carpeta | Contenido |
-| --- | --- |
-| `app/`, `components/` | Escaparate, fichas, checkout, paneles, estilos y API |
-| `lib/` | Adaptadores, recomendaciones, analítica e IA |
-| `supabase/migrations/`, `supabase/seed.sql` | Esquema, RLS, Auth, Storage, RPC y datos de muestra |
-| `scripts/`, `data/`, `public/` | Generador SQL/JSON, catálogo local e ilustraciones SVG originales |
-| `tests/`, `docs/capturas/` | Recorridos de Playwright y capturas |
+| Carpeta                                     | Contenido                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| `app/`, `components/`                       | Escaparate, fichas, checkout, paneles, estilos y API              |
+| `lib/`                                      | Adaptadores, recomendaciones, analítica e IA                      |
+| `supabase/migrations/`, `supabase/seed.sql` | Esquema, RLS, Auth, Storage, RPC y datos de muestra               |
+| `scripts/`, `data/`, `public/`              | Generador SQL/JSON, catálogo local e ilustraciones SVG originales |
+| `tests/`, `docs/capturas/`                  | Recorridos de Playwright y capturas                               |
 
 ## Verificación local
 
