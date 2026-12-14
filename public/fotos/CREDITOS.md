@@ -1,6 +1,21 @@
-# Créditos fotográficos
+# Créditos de recursos visuales, tipografías y modelo 3D
 
-Las fotografías de los locales y productos de muestra son referenciales. Los archivos se recortaron, redimensionaron y convirtieron a WebP. Cada recorte se comparte bajo la licencia indicada para su fotografía original.
+Las fotografías de los locales y productos de muestra son referenciales. Todos los locales de muestra (`is_demo = true`), sus números de puesto y relatos son ficticios. Los archivos fotográficos se recortaron, redimensionaron y convirtieron a WebP; cada recorte se comparte bajo la licencia indicada para su fotografía original. El código fuente del repositorio usa licencia MIT (`LICENSE`), mientras que fotografías y tipografías conservan sus propias licencias.
+
+## Tipografías
+
+| Archivo en `public/fonts/` | Autoría | Licencia | Texto completo |
+| --- | --- | --- | --- |
+| `dm-sans.woff2` | The DM Sans Project Authors ([googlefonts/dm-fonts](https://github.com/googlefonts/dm-fonts)) | [SIL Open Font License 1.1](https://scripts.sil.org/OFL) | [`public/fonts/dm-sans-OFL.txt`](../fonts/dm-sans-OFL.txt) |
+| `fraunces.woff2` | The Fraunces Project Authors ([undercasetype/Fraunces](https://github.com/undercasetype/Fraunces)) | [SIL Open Font License 1.1](https://scripts.sil.org/OFL) | [`public/fonts/fraunces-OFL.txt`](../fonts/fraunces-OFL.txt) |
+
+## Modelo 3D
+
+| Archivo en `public/modelos/` | Origen | Licencia |
+| --- | --- | --- |
+| `jarron-volcan.glb` | Modelo 3D procedural original creado para Vitrina Araucanía | [MIT](../../LICENSE) (licencia del repositorio) |
+
+## Fotografías
 
 | Archivo en `public/fotos/` | Autoría | Fuente | Licencia |
 | --- | --- | --- | --- |

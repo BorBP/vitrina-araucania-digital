@@ -8,9 +8,10 @@ import type {
 
 const DAY = 86_400_000;
 
-// ParÃ¡metros del recomendador hÃ­brido. ProducciÃ³n ejecuta la misma fÃ³rmula en
+// Parámetros del recomendador híbrido. Producción ejecuta la misma fórmula en
 // SQL (get_recommendations y get_co_purchases); tests/unit/recomendador.test.ts
-// comprueba que ambas versiones usen estos nÃºmeros y den el mismo ranking.
+// y tests/unit/paridad-sql.test.ts comprueban que ambas versiones usen estos
+// números y entreguen el mismo ranking.
 export const RECOMMENDER = {
   blend: { content: 0.5, collaborative: 0.3, popularity: 0.2 },
   similarity: { category: 0.5, material: 0.3, price: 0.2 },
