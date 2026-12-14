@@ -176,18 +176,74 @@ export function recommend(
     );
 }
 
+export type RfmCustomer = {
+  user_id: string;
+  recency: number;
+  frequency: number;
+  monetary: number;
+};
+
+export type AdminAnalyticsSql = {
+  sessions: number;
+  purchases: number;
+  carts: number;
+  impressions: number;
+  clicks: number;
+  conversion: number;
+  abandonment: number;
+  ctr: number;
+  ticket: number;
+  commission: number;
+  reactivated: number;
+  historicalSellers: number;
+  daily: { day: string; orders: number; sales: number }[];
+  rfm: RfmCustomer[];
+};
+
+/** Traduce el JSONB devuelto por public.get_admin_analytics al contrato Analytics. */
+export function adminFromSql(raw: AdminAnalyticsSql) {
+  return {
+    sessions: Number(raw.sessions),
+    purchases: Number(raw.purchases),
+    carts: Number(raw.carts),
+    impressions: Number(raw.impressions),
+    clicks: Number(raw.clicks),
+    conversion: Number(raw.conversion),
+    abandonment: Number(raw.abandonment),
+    ctr: Number(raw.ctr),
+    ticket: Number(raw.ticket),
+    commission: Number(raw.commission),
+    daily: raw.daily.map((entry) => ({
+      date: formatSantiagoDayLabel(entry.day),
+      orders: Number(entry.orders),
+      sales: Number(entry.sales),
+    })),
+    segments: rfmFromCustomers(
+      raw.rfm.map((row) => ({
+        user_id: row.user_id,
+        recency: Number(row.recency),
+        frequency: Number(row.frequency),
+        monetary: Number(row.monetary),
+      })),
+    ),
+    reactivated: Number(raw.reactivated),
+    historicalSellers: Number(raw.historicalSellers),
+  };
+}
+
 export function analytics(
   events: Event[],
   orders: Order[],
   sellers: { id: string; origen: string }[],
   now = Date.now(),
+  days = 30,
 ) {
   const historical = sellers.filter(
     (seller) => seller.origen === "ex_locatario_mercado",
   );
   const sellersWithSales = new Set(orders.map((order) => order.seller_id));
-  const recent = events.filter((e) => within(e.created_at, 30, now));
-  const sales = orders.filter((o) => within(o.created_at, 30, now));
+  const recent = events.filter((e) => within(e.created_at, days, now));
+  const sales = orders.filter((o) => within(o.created_at, days, now));
   const sets = (kind: Event["kind"]) =>
     new Set(recent.filter((e) => e.kind === kind).map((e) => e.session_id));
   const sessions = new Set([
@@ -202,16 +258,30 @@ export function analytics(
   const clicks = recent.filter((e) => e.kind === "rec_click").length;
   const total = sales.reduce((sum, o) => sum + o.total, 0);
   const commission = orders.reduce((sum, o) => sum + o.commission, 0);
+
+  // Agrupa ventas por fecha calendario de America/Santiago (inmune a días DST de 23h/25h).
+  const byDay = new Map<string, { orders: number; sales: number }>();
+  for (const o of sales) {
+    const dayKey = santiagoDayKey(new Date(o.created_at));
+    const current = byDay.get(dayKey) ?? { orders: 0, sales: 0 };
+    current.orders += 1;
+    current.sales += o.total;
+    byDay.set(dayKey, current);
+  }
+  const [anchorYear, anchorMonth, anchorDay] = santiagoDayKey(new Date(now))
+    .split("-")
+    .map(Number);
   const daily = Array.from({ length: 14 }, (_, i) => {
-    const date = new Date(now - (13 - i) * DAY);
-    const day = dayFormat.format(date);
-    const matching = sales.filter(
-      (o) => dayFormat.format(new Date(o.created_at)) === day,
+    // Mediodía UTC cae entre 08:00 y 09:00 en Chile y evita cruces de medianoche DST.
+    const noonUtc = new Date(
+      Date.UTC(anchorYear, anchorMonth - 1, anchorDay - (13 - i), 12, 0, 0),
     );
+    const dayKey = santiagoDayKey(noonUtc);
+    const entry = byDay.get(dayKey);
     return {
-      date: labelFormat.format(date),
-      orders: matching.length,
-      sales: matching.reduce((sum, o) => sum + o.total, 0),
+      date: labelFormat.format(noonUtc),
+      orders: entry?.orders ?? 0,
+      sales: entry?.sales ?? 0,
     };
   });
   return {
@@ -235,9 +305,11 @@ export function analytics(
   };
 }
 
-const dayFormat = new Intl.DateTimeFormat("en-CA", {
+const dayPartsFormat = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Santiago",
-  dateStyle: "short",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
 });
 const labelFormat = new Intl.DateTimeFormat("es-CL", {
   timeZone: "America/Santiago",
@@ -245,15 +317,35 @@ const labelFormat = new Intl.DateTimeFormat("es-CL", {
   month: "short",
 });
 
-export function rfm(orders: Order[], now = Date.now()) {
-  const byUser = new Map<string, [number, number, number]>();
-  for (const o of orders.filter((o) => within(o.created_at, 90, now))) {
-    const age = Math.max(0, Math.floor((now - Date.parse(o.created_at)) / DAY));
-    const [r, f, m] = byUser.get(o.user_id) ?? [age, 0, 0];
-    byUser.set(o.user_id, [Math.min(r, age), f + 1, m + o.subtotal]);
-  }
-  const points = [...byUser.values()];
-  if (!points.length) return [];
+function santiagoDayKey(date: Date) {
+  const parts = dayPartsFormat.formatToParts(date);
+  const y = parts.find((p) => p.type === "year")!.value;
+  const m = parts.find((p) => p.type === "month")!.value;
+  const d = parts.find((p) => p.type === "day")!.value;
+  return `${y}-${m}-${d}`;
+}
+
+/** Convierte un YYYY-MM-DD de America/Santiago a etiqueta corta en español (ej. "14 dic"). */
+export function formatSantiagoDayLabel(isoDay: string) {
+  const [y, m, d] = isoDay.split("-").map(Number);
+  return labelFormat.format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
+}
+
+/** K-Means RFM determinista sobre agregados por cliente (orden independiente de las filas). */
+export function rfmFromCustomers(customers: RfmCustomer[]) {
+  if (!customers.length) return [];
+  const ordered = [...customers].sort(
+    (a, b) =>
+      a.recency - b.recency ||
+      b.frequency - a.frequency ||
+      b.monetary - a.monetary ||
+      a.user_id.localeCompare(b.user_id),
+  );
+  const points = ordered.map((c): [number, number, number] => [
+    c.recency,
+    c.frequency,
+    c.monetary,
+  ]);
   const columns = [0, 1, 2];
   const min = columns.map((i) => Math.min(...points.map((p) => p[i])));
   const max = columns.map((i) => Math.max(...points.map((p) => p[i])));
@@ -264,11 +356,13 @@ export function rfm(orders: Order[], now = Date.now()) {
     columns.reduce((sum, i) => sum + (a[i] - b[i]) ** 2, 0);
   const centers = [normalized[0]];
   while (centers.length < Math.min(3, points.length)) {
-    const candidate = [...normalized].sort(
-      (a, b) =>
-        Math.min(...centers.map((c) => distance(b, c))) -
-        Math.min(...centers.map((c) => distance(a, c))),
-    )[0];
+    const candidate = normalized
+      .map((point, index) => ({
+        point,
+        index,
+        nearest: Math.min(...centers.map((c) => distance(point, c))),
+      }))
+      .sort((a, b) => b.nearest - a.nearest || a.index - b.index)[0].point;
     if (centers.some((c) => distance(c, candidate) === 0)) break;
     centers.push(candidate);
   }
@@ -323,5 +417,33 @@ export function rfm(orders: Order[], now = Date.now()) {
       ...segment,
       name: names[i],
     }));
+}
+
+export function rfm(orders: Order[], now = Date.now()) {
+  const byUser = new Map<
+    string,
+    { recency: number; baskets: Set<string>; monetary: number }
+  >();
+  for (const o of orders.filter((o) => within(o.created_at, 90, now))) {
+    const age = Math.max(0, Math.floor((now - Date.parse(o.created_at)) / DAY));
+    const entry = byUser.get(o.user_id) ?? {
+      recency: age,
+      baskets: new Set<string>(),
+      monetary: 0,
+    };
+    entry.recency = Math.min(entry.recency, age);
+    // Agrupa pedidos multivendedor de un mismo checkout por request_id para no inflar frecuencia.
+    entry.baskets.add(o.request_id ?? o.id);
+    entry.monetary += o.subtotal;
+    byUser.set(o.user_id, entry);
+  }
+  return rfmFromCustomers(
+    [...byUser.entries()].map(([user_id, entry]) => ({
+      user_id,
+      recency: entry.recency,
+      frequency: entry.baskets.size,
+      monetary: entry.monetary,
+    })),
+  );
 }
 export type Analytics = ReturnType<typeof analytics>;
