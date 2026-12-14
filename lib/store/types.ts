@@ -1,8 +1,8 @@
+import type { Analytics } from "../algorithms";
 import type {
   Catalog,
   Category,
   Checkout,
-  Event,
   EventKind,
   Order,
   OrderStatus,
@@ -46,10 +46,10 @@ export interface Store {
 
   // Catálogo (solo piezas activas)
   catalog(): Promise<Catalog>;
+  /** Locales publicados sin cargar todo el catálogo ni las piezas. */
+  sellers(): Promise<Seller[]>;
   /** Solo las categorías: para validar sin traer el catálogo entero. */
   categories(): Promise<Category[]>;
-  /** Agrega el modelo 3D de realidad aumentada a una pieza del catálogo. */
-  withModel(product: Product): Promise<Product>;
   /** Ranking híbrido 50/30/20 para el usuario y sus intereses. */
   recommendations(
     user: Profile | null,
@@ -100,11 +100,7 @@ export interface Store {
   ): Promise<string>;
 
   // Administración
-  adminData(sinceIso: string): Promise<{
-    events: Event[];
-    orders: Order[];
-    sellers: Pick<Seller, "id" | "origen">[];
-  }>;
+  admin(days?: number): Promise<Analytics>;
 }
 
 /** Imágenes de la semilla que siempre son válidas. */

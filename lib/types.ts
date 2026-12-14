@@ -10,7 +10,7 @@ export type Category = {
 export type LocalOrigin = "ex_locatario_mercado" | "artesano_regional";
 export type Seller = {
   id: string;
-  user_id: string;
+  user_id?: string;
   name: string;
   artisan: string;
   commune: string;
@@ -84,6 +84,7 @@ export type Order = {
   user_id: string;
   seller_id: string;
   session_id: string;
+  request_id?: string | null;
   delivery: "pickup" | "shipping";
   shipping_address: string | null;
   subtotal: number;

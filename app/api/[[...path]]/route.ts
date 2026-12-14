@@ -2,7 +2,7 @@
 // (lib/validacion), autoriza, llama a la Tienda (lib/store) y a las vistas del
 // catálogo (lib/catalogo), y responde con las formas de lib/contrato.
 import { NextResponse } from "next/server";
-import { analytics } from "@/lib/algorithms";
+import type { Analytics } from "@/lib/algorithms";
 import { descriptionAnswer, shoppingAnswer } from "@/lib/assistant";
 import {
   filtersFrom,
@@ -37,6 +37,8 @@ import {
 } from "@/lib/server";
 import type { Order, Recommendation, Role } from "@/lib/types";
 import {
+  assertSameOrigin,
+  assertUploadContentLength,
   parseCheckout,
   parseCredentials,
   parseDescriptionRequest,
@@ -120,6 +122,8 @@ export async function GET(request: Request, options: Params) {
         return answer({
           user: ctx.user,
           demo: store.mode === "demo",
+          demoNotice:
+            store.mode === "demo" || process.env.VITRINA_PUBLIC_DEMO === "1",
         } satisfies MeResponse);
       case "home": {
         const catalog = await store.catalog();
@@ -128,14 +132,18 @@ export async function GET(request: Request, options: Params) {
         );
       }
       case "locales": {
-        const catalog = await store.catalog();
         if (id) {
-          const local = localView(catalog, id);
+          const local = localView(await store.catalog(), id);
           if (!local) fail(404, "No encontramos este local.");
           return answer(local satisfies LocalResponse | null);
         }
         const f = filtersFrom(params);
-        return answer(localesView(catalog, f) satisfies LocalesResponse);
+        return answer(
+          localesView(
+            { sellers: await store.sellers() },
+            f,
+          ) satisfies LocalesResponse,
+        );
       }
       case "catalog":
         return answer(
@@ -146,9 +154,8 @@ export async function GET(request: Request, options: Params) {
         );
       case "products": {
         const catalog = await store.catalog();
-        const found = catalog.products.find((p) => p.slug === id);
-        if (!found) fail(404, "Esta pieza ya no está en la vitrina.");
-        const product = await store.withModel(found!);
+        const product = catalog.products.find((p) => p.slug === id);
+        if (!product) fail(404, "Esta pieza ya no está en la vitrina.");
         const [personal, alsoBought] = await Promise.all([
           ranking(catalog),
           store.coPurchases(product, catalog),
@@ -197,9 +204,7 @@ export async function GET(request: Request, options: Params) {
       }
       case "admin": {
         hasRole(ctx, "admin");
-        const since = new Date(Date.now() - 30 * 86400000).toISOString();
-        const { events, orders, sellers } = await store.adminData(since);
-        return answer(analytics(events, orders, sellers));
+        return answer((await store.admin()) satisfies Analytics);
       }
       default:
         fail(404, "Ruta desconocida.");
@@ -210,14 +215,13 @@ export async function GET(request: Request, options: Params) {
 
 export async function POST(request: Request, options: Params) {
   return handle(async () => {
-    const origin = request.headers.get("origin");
-    if (origin && new URL(origin).host !== new URL(request.url).host)
-      fail(403, "Origen inválido.");
+    assertSameOrigin(request);
     const [section, action] = (await options.params).path ?? [];
     const ctx = await context(request);
     const { store } = ctx;
     if (section === "seller" && action === "media") {
       await shopFor(ctx);
+      assertUploadContentLength(request);
       const file = await parseUpload((await request.formData()).get("image"));
       return answer({
         url: await store.uploadMedia(

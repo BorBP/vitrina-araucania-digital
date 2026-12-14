@@ -16,7 +16,11 @@ import type {
   Seller,
 } from "./types";
 
-export type MeResponse = { user: Profile | null; demo: boolean };
+export type MeResponse = {
+  user: Profile | null;
+  demo: boolean;
+  demoNotice: boolean;
+};
 export type HomeResponse = {
   categories: Category[];
   sellers: Seller[];
