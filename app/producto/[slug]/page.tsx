@@ -89,6 +89,8 @@ function ProductDetail({
           <img
             className="gallery-main"
             src={activeImage}
+            width={800}
+            height={800}
             alt={p.name + (image ? ", detalle" : "")}
           />
           {images.length > 1 && (
@@ -101,7 +103,7 @@ function ProductDetail({
                   onClick={() => setImage(index)}
                   aria-label={"Ver foto " + (index + 1)}
                 >
-                  <img src={src} alt="" />
+                  <img src={src} width={65} height={54} alt="" />
                 </button>
               ))}
             </div>
@@ -287,6 +289,8 @@ function ProductDetail({
       <section className="detail-story">
         <img
           src={p.seller.image}
+          width={880}
+          height={550}
           alt={"Fotografía de referencia del rubro " + p.seller.sector}
         />
         <div>

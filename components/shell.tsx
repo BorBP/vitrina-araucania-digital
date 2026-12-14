@@ -17,8 +17,10 @@ import {
 } from "lucide-react";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -81,8 +83,39 @@ export function StoreShell({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState("");
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const chatOpenerRef = useRef<HTMLElement | null>(null);
+  const chatWasOpenRef = useRef(false);
   const pathname = usePathname();
   const router = useRouter();
+  function openAssistant() {
+    const active = document.activeElement;
+    chatOpenerRef.current = active instanceof HTMLElement ? active : null;
+    setOpen(true);
+  }
+  const closeAssistant = useCallback(() => {
+    setOpen(false);
+  }, []);
+  useEffect(() => {
+    if (open) {
+      chatWasOpenRef.current = true;
+      return;
+    }
+    if (!chatWasOpenRef.current) return;
+    chatWasOpenRef.current = false;
+    // Restaura el foco tras el commit de React, cuando el launcher ya volvió a montarse.
+    const target = chatOpenerRef.current;
+    if (
+      target &&
+      target.isConnected &&
+      !target.classList.contains("chat-launcher")
+    ) {
+      target.focus();
+    } else {
+      launcherRef.current?.focus();
+    }
+    chatOpenerRef.current = null;
+  }, [open]);
   async function refreshUser() {
     setSession(await api(rutas.me));
   }
@@ -282,7 +315,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
               <strong>Ayuda</strong>
               <Link href="/pedidos">Mis pedidos</Link>
               {!isPanel && (
-                <button type="button" onClick={() => setOpen(true)}>
+                <button type="button" onClick={openAssistant}>
                   Ayuda de compra
                 </button>
               )}
@@ -325,13 +358,14 @@ export function StoreShell({ children }: { children: ReactNode }) {
       </footer>
       {!isPanel &&
         (open ? (
-          <Assistant onClose={() => setOpen(false)} />
+          <Assistant onClose={closeAssistant} />
         ) : (
           <button
+            ref={launcherRef}
             className="chat-launcher"
             type="button"
             aria-label="Abrir asistente de compras"
-            onClick={() => setOpen(true)}
+            onClick={openAssistant}
           >
             <MessageCircle size={19} /> <span>Ayuda de compra</span>
           </button>
@@ -352,6 +386,26 @@ function Assistant({ onClose }: { onClose: () => void }) {
     [],
   );
   const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    function handleKey(event: KeyboardEvent) {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !document.querySelector("dialog[open]")
+      ) {
+        event.preventDefault();
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onClose]);
   async function ask(question: string) {
     if (!question.trim() || busy) return;
     setBusy(true);
@@ -383,6 +437,7 @@ function Assistant({ onClose }: { onClose: () => void }) {
         </div>
         <button
           className="icon-button"
+          type="button"
           aria-label="Cerrar chat"
           onClick={onClose}
         >
@@ -396,6 +451,7 @@ function Assistant({ onClose }: { onClose: () => void }) {
         </p>
         {!turns.length && (
           <button
+            type="button"
             className="chat-prompt"
             onClick={() => ask("Busco un regalo de lana bajo $20.000")}
           >
@@ -430,6 +486,7 @@ function Assistant({ onClose }: { onClose: () => void }) {
         }}
       >
         <input
+          ref={inputRef}
           aria-label="Mensaje para el asistente"
           placeholder="Escribe tu consulta"
           value={message}
