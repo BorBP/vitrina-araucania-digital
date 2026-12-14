@@ -1,149 +1,149 @@
 # Vitrina Araucanía
 
-Mockup funcional de un marketplace para los locales de artesanía del Mercado Municipal de Temuco. La vitrina reúne platería mapuche, textiles y tejidos a telar, cestería, tallados en madera, cerámica, cuero, instrumentos y recuerdos típicos. Cada local tiene número, rubro, historia y catálogo. Los locatarios históricos de muestra llevan un sello y se pueden filtrar desde el directorio.
+Marketplace digital para locales de artesanía inspirados en el Mercado Municipal de Temuco. Permite explorar piezas por rubro, filtrar locatarios históricos de muestra, visualizar piezas seleccionadas en 3D/AR, ejecutar compras multivendedor con control de stock e idempotencia, gestionar un local como artesano y revisar métricas de conversión y segmentación RFM.
 
-El seed contiene 12 locales ficticios, seis de ellos caracterizados como antiguos locatarios, y 60 piezas ilustradas. Las comunas son reales. Los nombres comerciales, números de local, relatos, ventas y valoraciones se crearon para demostrar el funcionamiento. Ninguna ficha representa a un locatario real.
+> **Estado de demo y despliegue:** el proyecto funciona de inmediato en modo demo local (`npm run dev`, sin variables externas) con 12 locales ficticios (`is_demo = true`), 60 piezas ilustradas y pagos simulados. El esquema Supabase, la restauración de demo ([`scripts/reset-demo.sql`](scripts/reset-demo.sql)) y la configuración de despliegue en Vercel quedan listos; el repositorio se mantiene privado hasta completar el despliegue en la nube (T029) y la autorización escrita del cliente/curso (D3).
 
-## Ejecutar el mockup
+![Portada de Vitrina Araucanía en escritorio](docs/capturas/home.png)
 
-Requiere Node.js 22 o 24 LTS y npm.
+## Qué problema resuelve
+
+Tras el incendio de 2016 del Mercado Municipal de Temuco, muchos talleres y locatarios perdieron un punto central de exhibición. Este prototipo reúne catálogo, identidad de puesto histórico, señales de confianza (stock bajo, compradores recientes, precio de referencia) y analítica comercial en una arquitectura **headless** donde Next.js traduce HTTP y las reglas críticas se ejecutan de forma equivalente en memoria (demo) y en PostgreSQL con Row-Level Security (producción).
+
+## Stack tecnológico
+
+- **Frontend y API:** Next.js 16 (App Router, Turbopack), React 19, TypeScript 5.9, Tailwind CSS v4, Lucide Icons, `@google/model-viewer`.
+- **Base de datos y seguridad:** PostgreSQL / Supabase (`@supabase/ssr`, `@supabase/supabase-js`), Auth, Storage (`product-media` limitado a 3 MiB), RLS en esquema `private` y RPCs `SECURITY DEFINER`.
+- **Pruebas y calidad:** Vitest 3.2, `@electric-sql/pglite` (PostgreSQL embebido en WebAssembly para pruebas reales de paridad SQL y RLS), Playwright 1.58 (E2E en Chromium), ESLint 9, Prettier 3 y GitHub Actions CI.
+
+## Arquitectura headless
+
+```text
+Next.js App Router + React 19           Futuro cliente móvil / externo
+              +------------------ HTTPS /api/* ------------------+
+                                       |
+                      app/api/[[...path]]/route.ts
+                (validación lib/validacion.ts + contrato lib/contrato.ts)
+                                       |
+                           Interfaz Store (lib/store/types.ts)
+                       +---------------+----------------+
+                       |                                |
+            lib/store/supabase.ts              lib/store/memory.ts
+         (Auth · Postgres RPC · RLS)          (Demo JSON + memoria)
+```
+
+- **Contrato tipado único:** [`lib/contrato.ts`](lib/contrato.ts) define todas las rutas y formas de entrada/salida. La API las verifica con `satisfies` y las pantallas consumen el mismo mapa tipado desde [`lib/client.ts`](lib/client.ts).
+- **Dos adaptadores intercambiables:** [`lib/store/types.ts`](lib/store/types.ts) abstrae las operaciones de la tienda. La API nunca pregunta si corre en modo demo o contra Supabase.
+- **Vistas y reglas puras:** [`lib/catalogo.ts`](lib/catalogo.ts) resuelve búsqueda insensible a tildes y filtros; [`lib/comercio.ts`](lib/comercio.ts) centraliza despacho gratis sobre $45.000 CLP por local, comisión del 10 %, límites de carrito (30 líneas / 20 unidades) y transiciones de estado.
+
+## Tres decisiones de arquitectura en profundidad
+
+### 1. Checkout atómico con bloqueo de stock (`FOR UPDATE`)
+
+**Problema:** dos compradores que adquieren la última unidad simultáneamente provocarían sobreventa si el stock se verificara solo en memoria de aplicación; además, bloquear filas en distinto orden entre compras concurrentes puede producir deadlocks.
+
+**Solución:** [`checkout_orders`](supabase/migrations/202612140001_hardening_and_indexes.sql) ordena los ítems por `product_id` antes de ejecutar `SELECT ... FOR UPDATE` sobre `public.products`, verifica que el producto esté activo, tenga stock suficiente y conserve el `expected_price` visto en el carrito, y recién entonces descuenta stock y crea un pedido por cada local (`order by p.seller_id`). Ante cualquier discrepancia de precio o stock lanza `SQLSTATE P0001` (mapeado a HTTP `409` en [`lib/store/supabase.ts`](lib/store/supabase.ts)) y revierte la transacción completa de forma atómica.
+
+- Código de referencia: [`checkout_orders`](supabase/migrations/202612140001_hardening_and_indexes.sql), reglas compartidas en [`lib/comercio.ts`](lib/comercio.ts) y pruebas de rollback atómico en [`tests/unit/rls-sql.test.ts`](tests/unit/rls-sql.test.ts).
+
+### 2. Idempotencia de extremo a extremo
+
+**Problema:** un corte de red o doble clic durante el pago puede reenviar `POST /api/checkout`, duplicando pedidos y descuentos de inventario.
+
+**Solución:** en el cliente, [`checkoutRequest`](lib/carrito.ts) genera un `request_id` UUID y lo reutiliza mientras no cambien los ítems, la modalidad de entrega ni la dirección ([`app/checkout/page.tsx`](app/checkout/page.tsx)). En PostgreSQL, [`checkout_orders`](supabase/migrations/202612140001_hardening_and_indexes.sql) toma un bloqueo transaccional `pg_advisory_xact_lock` sobre `(actor, p_request)`, respaldado por la restricción `unique(user_id, request_id, seller_id)` en `public.orders`. Si el `request_id` ya existe, devuelve exactamente los mismos UUIDs ordenados por `id` sin volver a descontar stock ni duplicar ventas. En modo demo, [`lib/store/memory.ts`](lib/store/memory.ts) replica este comportamiento en `state.requests`.
+
+- Código de referencia: [`checkoutRequest`](lib/carrito.ts), [`checkout_orders`](supabase/migrations/202612140001_hardening_and_indexes.sql) y pruebas E2E en [`tests/vitrina.spec.ts`](tests/vitrina.spec.ts).
+
+### 3. Paridad SQL ↔ TypeScript del recomendador, RLS verificada en PGlite y analítica en SQL
+
+**Problema:** en un prototipo con modo demo en memoria y producción en Supabase, es fácil que el algoritmo de recomendación o los KPIs diverjan entre ambos entornos, o que las políticas RLS se asuman correctas sin probarlas con roles reales.
+
+**Solución:**
+
+- **Recomendador híbrido (`50 %` contenido, `30 %` KNN coseno de 8 vecinos sobre ventana de 90 días, `20 %` popularidad):** la versión TypeScript ([`recommend`](lib/algorithms.ts)) y la función SQL [`get_recommendations`](supabase/migrations/202612140001_hardening_and_indexes.sql) se ejecutan en [`tests/unit/paridad-sql.test.ts`](tests/unit/paridad-sql.test.ts) sobre las migraciones reales y el seed en **PGlite**, comprobando coincidencia exacta de ranking y puntajes hasta `1e-9` (al igual que `coPurchases` ↔ `get_co_purchases`).
+- **Seguridad RLS y esquema `private`:** [`202612140001_hardening_and_indexes.sql`](supabase/migrations/202612140001_hardening_and_indexes.sql) mueve los helpers `SECURITY DEFINER` (`private.is_admin()`, `private.current_seller_id()`) al esquema `private` revocado para `PUBLIC` y `anon`, envuelve llamadas `auth.uid()` en `SELECT` (`initPlan`), sanea `catalog_products` omitiendo `sellers.user_id` y divide políticas de escritura por operación. [`tests/unit/rls-sql.test.ts`](tests/unit/rls-sql.test.ts) ejecuta las migraciones en PGlite cambiando el rol real (`set local role anon/authenticated` y `request.jwt.claim.sub`) para verificar aislamiento entre vendedores, entre clientes y acceso administrativo.
+- **Analítica y RFM en SQL:** [`get_admin_analytics`](supabase/migrations/202612140001_hardening_and_indexes.sql) calcula KPIs de 30 días, serie diaria de 14 días en `America/Santiago` (inmune a cambios de hora DST de 23h/25h) y agregados RFM de 90 días agrupando compras multivendedor por `request_id`, alimentando un K-Means determinista en [`rfmFromCustomers`](lib/algorithms.ts).
+
+## Instalación y ejecución local
+
+Requiere Node.js `>=22` y npm.
+
+### Modo demo (sin base de datos externa)
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000). Si PowerShell no encuentra Node o bloquea `npm.ps1`, ejecuta lo siguiente desde la carpeta del repositorio.
+Abre [http://localhost:3000](http://localhost:3000). En PowerShell, si la política de ejecución bloquea `npm.ps1`, usa `npm.cmd ci` y `npm.cmd run dev`.
 
-```powershell
-$env:Path = 'C:\Program Files\nodejs;' + $env:Path
-npm.cmd ci
-npm.cmd run dev
-```
+### Cuentas de prueba (datos ficticios)
 
-El modo demo funciona sin configurar Supabase. El carrito se guarda en el navegador. Las cuentas nuevas, los intereses, los cambios de productos, los pedidos y los eventos duran mientras se mantenga la instancia del demo. Con Supabase configurado las cuentas se guardan en Auth y las operaciones en Postgres y Storage.
+| Rol           | Correo                     | Contraseña         | Uso                                            |
+| ------------- | -------------------------- | ------------------ | ---------------------------------------------- |
+| Cliente       | `cliente@vitrina.example`  | `AraucaniaDemo26!` | Compras, preferencias, pedidos y valoraciones  |
+| Vendedor      | `vendedor@vitrina.example` | `AraucaniaDemo26!` | Gestión de Local 34 (Hebra del Bosque)         |
+| Administrador | `admin@vitrina.example`    | `AraucaniaDemo26!` | KPIs de reactivación, conversión, embudo y RFM |
 
-### Cuentas de prueba
+En `/acceso` se muestran botones de acceso rápido cuando el modo demo está activo o cuando `VITRINA_PUBLIC_DEMO=1` está configurado junto a Supabase.
 
-| Perfil        | Correo                     | Pantalla                             |
-| ------------- | -------------------------- | ------------------------------------ |
-| Cliente       | `cliente@vitrina.example`  | Mis pedidos, carrito y checkout      |
-| Vendedor      | `vendedor@vitrina.example` | Local 34, Hebra del Bosque           |
-| Administrador | `admin@vitrina.example`    | Indicadores de compra y reactivación |
-
-Usa `AraucaniaDemo26!` como contraseña. En `/acceso` hay botones de acceso rápido para las tres cuentas cuando está activo el modo demo. En Supabase las cuentas de prueba están disponibles al cargar el seed.
-
-## Recorridos
-
-| Pantalla             | Qué probar                                                                                                                                                                                                                                                                 |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Inicio               | Usa la búsqueda principal con «Bufanda Bruma». Abre un rubro para ver sus locales.                                                                                                                                                                                         |
-| Catálogo             | Filtra por categoría, precio, material, comuna, local o pasillo. Activa «Locatarios del Mercado» para acotar a los locales históricos de muestra.                                                                                                                          |
-| Locales              | En `/locales` activa «Locatarios del Mercado» y selecciona «Textiles y lana». Entra a Hebra del Bosque para ver el número de local, el sello, la historia ficticia y su catálogo.                                                                                          |
-| Ficha y RA           | Abre `/producto/jarron-volcan`. Revisa stock, valoraciones y el ranking personalizado. Selecciona «Ver en tu espacio» para girar el modelo en el escritorio o colocarlo con la cámara de un celular compatible. Comparte la ficha por WhatsApp, Facebook o X.              |
-| Compra               | Agrega Manta Pewén y Jarrón Volcán. El carrito agrupa por local. Entra como cliente y completa los pasos de entrega, pago de prueba y revisión. Prueba los resultados aprobado y rechazado. La aprobación genera un pedido por local, descuenta stock y registra la venta. |
-| Vendedor             | Crea una ficha, sube una imagen, ajusta precio y stock, y archiva el producto. Revisa «Pedidos» y «Ventas». El editor puede generar una descripción a partir de lo que escribas.                                                                                           |
-| Administración       | Revisa «Locatarios reactivados digitalmente», las métricas de compra y los segmentos RFM. El primer indicador cuenta locales con origen histórico y al menos una venta registrada.                                                                                         |
-| Registro e intereses | Crea una cuenta de cliente en `/acceso` para pasar a `/preferencias`. Elige tus rubros para personalizar el inicio.                                                                                                                                                        |
-| Recomendaciones      | Revisa «Recomendado para ti», «Similares» y «Quienes compraron esto también…» en la ficha. Abre «¿Por qué te lo recomendamos?» para ver los puntajes de contenido, afinidad colaborativa y popularidad.                                                                    |
-| Ayuda de compra      | Abre el chat «Ayuda de compra» y pide «Busco un regalo de lana bajo $20.000».                                                                                                                                                                                              |
-| Privacidad           | Abre `/privacidad` desde el pie de página para conocer los datos que usa el marketplace y quién puede acceder a ellos.                                                                                                                                                     |
-
-## Arquitectura headless
-
-```text
-Next.js App Router + React + Tailwind     Futuro cliente móvil
-                  +------------- HTTPS /api/* -------------+
-                                      |
-                             Route handlers
-                      +---------------+----------------+
-                      |                                |
-            Supabase con @supabase/ssr            Adaptador demo
-           Auth · Postgres RPC · Storage           JSON + memoria
-                     RLS
-```
-
-La interfaz pide y modifica datos mediante rutas HTTP JSON. Las imágenes se leen como recursos estáticos o desde Storage. La API usa la cookie de Supabase Auth y la clave publicable. Las políticas aplican por comprador, vendedor o administrador. Un cliente móvil podría usar los mismos recursos con un cliente HTTP que gestione la cookie.
-
-| Ruta de API                                                               | Uso                                               |
-| ------------------------------------------------------------------------- | ------------------------------------------------- |
-| `GET /api/home`, `/api/catalog`, `/api/products/:slug`                    | Portada, búsqueda y ficha                         |
-| `GET /api/locales`, `/api/locales/:id`                                    | Rubros, filtro histórico y catálogo de cada local |
-| `GET /api/recommendations`, `GET/POST /api/interests`                     | Ranking y preferencias                            |
-| `GET /api/me`, `POST /api/auth/:action`                                   | Sesión y acceso                                   |
-| `POST /api/checkout`, `GET /api/orders`, `POST /api/reviews`              | Compra de prueba, pedidos y valoraciones          |
-| `GET /api/seller`, `POST /api/seller/{products,orders,media,description}` | Gestión de un local                               |
-| `GET /api/admin`, `POST /api/events`, `POST /api/assistant`               | Indicadores, navegación y ayuda de compra         |
-
-El local es la entidad publicada en `sellers`. Registra `origen` (`ex_locatario_mercado` o `artesano_regional`), `local_number`, `historical_stall` opcional, `sector` e `is_demo`. En público, cada ficha usa ese número, rubro, catálogo y sello correspondiente. El checkout valida la identidad, el precio y el stock en el servidor, deduplica reintentos y genera un pedido por local. Cobra una comisión simulada del 10 % sobre piezas. El despacho cuesta $3.990 por local bajo $45.000 y es gratuito desde ese monto.
-
-### Funciones de apoyo
-
-- El recomendador pondera contenido (50 %), KNN coseno con hasta ocho vecinos (30 %) y popularidad (20 %). El contenido compara rubro, material y precio con las piezas vistas o compradas. El KNN pondera vistas, carrito y compras con 1, 3 y 5. La popularidad combina unidades vendidas y valoraciones de los últimos 30 días. Cada componente se normaliza entre 0 y 1. El arranque en frío usa los intereses indicados o el ranking popular.
-- «Similares» ordena por rubro, material y cercanía de precio. «Quienes compraron esto también…» usa compras de los últimos 90 días y muestra piezas activas en stock que al menos dos compradores tienen en común. La RPC `get_co_purchases` devuelve solo identificadores de productos.
-- Las señales de compra usan stock actual, compradores distintos en los últimos siete días, valoraciones y el precio anterior registrado en los últimos 30 días si supera al actual. El carrito calcula cuánto falta para el despacho gratuito por local. Las historias de muestra se identifican como ficticias.
-- El panel calcula conversión, abandono, CTR y ticket promedio en una ventana de 30 días. La comisión y la reactivación se acumulan desde el inicio. Los grupos RFM usan k-means sobre compras de los últimos 90 días.
-- `<model-viewer>` carga el GLB local de Jarrón Volcán. Selecciona WebXR, Scene Viewer o Quick Look según la compatibilidad del dispositivo. La colocación con cámara requiere un celular compatible y un sitio servido por HTTPS.
-- La ayuda de compra y el editor funcionan con búsqueda y plantillas locales. Si el operador configura `OPENAI_API_KEY` o `ANTHROPIC_API_KEY`, el servidor puede usar ese proveedor y volver al respaldo si falla.
-- Supabase RLS protege todas las tablas de la aplicación y los objetos de Storage. El vendedor modifica sus productos y pedidos. La dirección se pide solo para despacho. El checkout simulado no solicita tarjeta.
-- El checkout ofrece un pago simulado con aprobación o rechazo. Stablecoin aparece como una opción conceptual pendiente de evaluación regulatoria.
-
-### Archivos
-
-| Carpeta                                     | Contenido                                                         |
-| ------------------------------------------- | ----------------------------------------------------------------- |
-| `app/`, `components/`                       | Escaparate, fichas, checkout, paneles, estilos y API              |
-| `lib/`                                      | Adaptadores, recomendaciones, analítica e IA                      |
-| `supabase/migrations/`, `supabase/seed.sql` | Esquema, RLS, Auth, Storage, RPC y datos de muestra               |
-| `scripts/`, `data/`, `public/`              | Generador SQL/JSON, catálogo local e ilustraciones SVG originales |
-| `tests/`, `docs/capturas/`                  | Recorridos de Playwright y capturas                               |
-
-## Verificación local
+### Supabase local (opcional, requiere Docker)
 
 ```bash
-npm run build
-npx tsc --noEmit
-npx playwright install chromium
-npm run test:e2e
+npx supabase start
 ```
 
-Playwright levanta `npm run dev` en el puerto 3100. Para generar las capturas, ejecuta la suite en modo demo con `VITRINA_CAPTURES=1` y sin variables de Supabase ni de proveedores de IA. El escritorio usa 1366 × 768 y la portada móvil usa 390 × 844.
+Copia el API URL y la clave publishable de `npx supabase status` a `.env.local` siguiendo [`.env.example`](.env.example). Para restaurar los datos de demostración en un proyecto Supabase exclusivo:
 
-Para usar Supabase local, activa Docker y ejecuta `npx supabase start`. Copia el API URL y la clave publishable de `npx supabase status` a las variables de `.env.local` indicadas en `.env.example`. Reinicia Next. Para correr la misma suite contra Supabase, define también `VITRINA_TEST_SUPABASE=1`. `npx supabase db reset --local` reconstruye la base local de este proyecto y carga sus fixtures.
+```bash
+psql "$SUPABASE_DEMO_DB_URL" -v ON_ERROR_STOP=1 -f scripts/reset-demo.sql -f supabase/seed.sql
+```
 
-### Capturas
+## Pruebas y verificación
 
-- [Portada](docs/capturas/home.png), [portada móvil](docs/capturas/movil.png), [directorio de locales](docs/capturas/locales.png) y [local histórico](docs/capturas/local.png).
-- [Ficha de producto](docs/capturas/producto.png), [visor de RA](docs/capturas/ra.png) y [ayuda de compra](docs/capturas/asistente.png).
-- [Checkout](docs/capturas/checkout.png), [panel del vendedor](docs/capturas/vendedor.png) y [panel de administración](docs/capturas/admin.png).
+```bash
+npm run format:check   # Formato Prettier
+npm run lint           # ESLint 9 (Next.js core-web-vitals + TypeScript)
+npm run typecheck      # tsc --noEmit
+npm test               # 82 tests unitarios y de integración SQL en PGlite (9 suites)
+npm run build          # Build de producción Next.js
+npx playwright install chromium
+npm run test:e2e       # 8 recorridos E2E en Playwright (puerto 3100)
+```
 
-## Despliegue pendiente
+Con Supabase local activo se puede ejecutar la suite E2E contra Postgres real definiendo `VITRINA_TEST_SUPABASE=1`. La integración continua en [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre todas estas etapas en cada PR.
 
-1. Crea un proyecto Supabase dedicado al mockup. Copia su Project URL, clave publishable e identificador del proyecto.
-2. Ejecuta lo siguiente desde este repositorio para aplicar migraciones y cargar las cuentas de muestra.
+## Recorrido visual
 
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref TU_PROJECT_REF
-   npx supabase db push --include-seed
-   ```
+| Portada y catálogo móvil                | Directorio de locales                             | Ficha + vista 3D/RA                  |
+| --------------------------------------- | ------------------------------------------------- | ------------------------------------ |
+| ![Vista móvil](docs/capturas/movil.png) | ![Locales del mercado](docs/capturas/locales.png) | ![Visor 3D/RA](docs/capturas/ra.png) |
 
-3. Vincula un proyecto Vercel con framework Next.js y Node.js 22.x o 24.x. Configura estas variables para Production.
+| Asistente de compras                      | Panel de vendedor                             | Panel de administración                          |
+| ----------------------------------------- | --------------------------------------------- | ------------------------------------------------ |
+| ![Asistente](docs/capturas/asistente.png) | ![Panel vendedor](docs/capturas/vendedor.png) | ![Panel administración](docs/capturas/admin.png) |
 
-   ```bash
-   npx vercel login
-   npx vercel link
-   npx vercel env add NEXT_PUBLIC_SUPABASE_URL production
-   npx vercel env add NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY production
-   ```
+También están disponibles las capturas de [local histórico](docs/capturas/local.png), [ficha de producto](docs/capturas/producto.png) y [checkout](docs/capturas/checkout.png).
 
-4. Ejecuta `npx vercel --prod`. Configura el Site URL HTTPS en Supabase Auth y prueba las cuentas de cada rol al publicarlo.
+## Aporte de Boris Baier (`BorBP`)
 
-Para recibir usuarios reales, usa un proyecto independiente con las migraciones y sin el seed de credenciales públicas. Quedan pendientes la operación de una pasarela real y el canal de privacidad a cargo del operador.
+- **Arquitectura y separación de responsabilidades:** consolidación del contrato tipado ([`lib/contrato.ts`](lib/contrato.ts)), adaptadores intercambiables (`Store`), reglas de negocio centralizadas ([`lib/comercio.ts`](lib/comercio.ts)), vistas puras de catálogo ([`lib/catalogo.ts`](lib/catalogo.ts)) y descomposición del panel de vendedor en componentes especializados ([`components/seller/`](components/seller/)).
+- **Endurecimiento PostgreSQL, seguridad y analítica:** diseño y validación de la migración [`202612140001_hardening_and_indexes.sql`](supabase/migrations/202612140001_hardening_and_indexes.sql) (índices, esquema `private`, políticas RLS optimizadas, `get_admin_analytics`, orden determinista en `checkout_orders`, saneamiento de `catalog_products`), validación segura de `Origin` y límite de subida `413` antes de leer `formData`, y script de restauración [`scripts/reset-demo.sql`](scripts/reset-demo.sql).
+- **Calidad, accesibilidad y pruebas:** configuración de ESLint, Prettier y CI en GitHub Actions, ampliación de pruebas en PGlite (paridad SQL/TS, RLS real por rol y analítica), dimensiones explícitas en imágenes, cierre con `Escape` y restauración de foco en diálogos y chat.
+- **Recursos y licencias:** curación y atribución de las 141 fotografías WebP, tipografías OFL y modelo 3D en [`public/fotos/CREDITOS.md`](public/fotos/CREDITOS.md) y [`app/creditos/page.tsx`](app/creditos/page.tsx).
 
-## Pruebas
+## Declaración honesta de uso de IA
 
-- `npm test`: pruebas unitarias con Vitest, que no necesitan navegador ni conexión. Cubren las reglas de comercio, el contrato de la Tienda con el adaptador en memoria y el recomendador. También ejecutan las migraciones y la semilla en un Postgres embebido (PGlite) para comprobar que el SQL de producción da el mismo ranking que el TypeScript.
-- `npm run test:e2e`: recorridos completos con Playwright en modo demo.
+- El commit inicial [`02d1c80`](../../commit/02d1c80) fue generado con **Codex (`codex@openai.com`)** como base funcional del marketplace.
+- Las iteraciones posteriores —rediseño fotográfico, separación de adaptadores y contrato tipado, reparación UTF-8/licencias, configuración de CI/lint/formato, endurecimiento de PostgreSQL/RLS/analítica, pruebas PGlite, modularización del panel de vendedor, mejoras de accesibilidad y este caso de estudio— se realizaron con asistencia de **Codex** y **Claude**, revisando cada diff manualmente y validando comportamiento con Vitest, PGlite, Playwright y GitHub Actions.
 
-La arquitectura y sus términos están explicados en `GLOSSARY.md`.
+## Límites conocidos
+
+- **Pagos simulados:** el checkout permite aprobar o rechazar pagos de prueba sin conexión a Webpay ni Mercado Pago reales; `Stablecoin` figura solo como opción conceptual pendiente de evaluación regulatoria.
+- **Asistente sin claves por defecto:** el chat de compras y el generador de descripciones operan localmente sobre catálogo y plantillas si el operador no configura `OPENAI_API_KEY` o `ANTHROPIC_API_KEY`.
+- **Datos ficticios:** los 12 locales (`is_demo = true`), números de puesto, relatos, compras y cuentas de muestra son ficticios y no corresponden a locatarios reales.
+- **Despliegue y visibilidad:** la publicación en Vercel con un proyecto Supabase exclusivo (T029) y el cambio de visibilidad del repositorio quedan pendientes de la autorización escrita del curso/cliente (D3). La estructura técnica del proyecto se detalla además en [`GLOSSARY.md`](GLOSSARY.md).
+
+## Licencia
+
+El código fuente de este repositorio se distribuye bajo licencia [MIT](LICENSE). Las fotografías en `public/fotos/` ([`public/fotos/CREDITOS.md`](public/fotos/CREDITOS.md)), las tipografías en [`public/fonts/`](public/fonts/) (SIL OFL 1.1) y el modelo 3D [`public/modelos/jarron-volcan.glb`](public/modelos/jarron-volcan.glb) conservan sus respectivas licencias indicadas en el detalle de créditos.
