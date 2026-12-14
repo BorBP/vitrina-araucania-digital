@@ -32,7 +32,7 @@ import {
   setQuantity,
 } from "@/lib/carrito";
 import { api, emit } from "@/lib/client";
-import { rutas, type AssistantResponse } from "@/lib/contrato";
+import { rutas, type AssistantResponse, type MeResponse } from "@/lib/contrato";
 import { clp, type CartLine, type Product, type Profile } from "@/lib/types";
 
 /** Estado compartido del sitio: sesión, carrito y avisos. */
@@ -40,6 +40,7 @@ type ShellState = {
   user: Profile | null;
   ready: boolean;
   demo: boolean;
+  demoNotice: boolean;
   cart: CartLine[];
   add: (product: Product, quantity?: number) => void;
   quantity: (id: string, quantity: number) => void;
@@ -74,10 +75,7 @@ export function Logo() {
 }
 
 export function StoreShell({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<{
-    user: Profile | null;
-    demo: boolean;
-  } | null>(null);
+  const [session, setSession] = useState<MeResponse | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState("");
@@ -95,7 +93,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
         if (active) setSession(next);
       })
       .catch(() => {
-        if (active) setSession({ user: null, demo: false });
+        if (active) setSession({ user: null, demo: false, demoNotice: false });
       });
     // Hidrata el carrito en microtarea para evitar desajuste SSR y renders en cascada.
     queueMicrotask(() => {
@@ -159,6 +157,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
     );
   }
   const user = session?.user ?? null;
+  const showDemoNotice = Boolean(session?.demo || session?.demoNotice);
   const isPanel = pathname === "/vendedor" || pathname === "/admin";
   const account =
     user?.role === "vendedor"
@@ -175,6 +174,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
         user,
         ready: Boolean(session),
         demo: session?.demo ?? false,
+        demoNotice: showDemoNotice,
         cart,
         add,
         quantity,
@@ -187,7 +187,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
       <a className="skip" href="#main">
         Saltar al contenido
       </a>
-      {session?.demo && (
+      {showDemoNotice && (
         <div className="demo-bar">
           <FlaskConical size={13} />
           <strong>Modo demo</strong>

@@ -4,11 +4,11 @@
 import { randomUUID } from "node:crypto";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { adminFromSql, type AdminAnalyticsSql } from "../algorithms";
 import { MESSAGES } from "../comercio";
 import { AppError } from "../errors";
 import type {
   Category,
-  Event,
   Order,
   Product,
   Profile,
@@ -19,28 +19,23 @@ import type {
 import { bundledImage, slugify, type CookieJar, type Store } from "./types";
 
 const orderSelect = "*, items:order_items(product_id,name,quantity,unit_price)";
+// Columnas públicas del local: nunca exponemos user_id fuera del servidor.
+const sellerColumns =
+  "id,name,artisan,commune,story,image,featured,origen,local_number,historical_stall,sector,is_demo";
 
-function rows<T>(result: {
-  data: unknown;
-  error: { message: string } | null;
-}): T {
-  if (result.error) throw Error(result.error.message);
-  return result.data as T;
+type DbError = { message: string; code?: string };
+
+function throwPgError(error: DbError): never {
+  if (error.code === "42501") throw new AppError(403, error.message);
+  if (error.code === "22023" || error.code === "23514")
+    throw new AppError(400, error.message);
+  if (error.code === "P0001") throw new AppError(409, error.message);
+  throw Error(error.message);
 }
 
-/** Lee todas las filas en páginas de 500 (límite de PostgREST). */
-async function all<T>(
-  load: (
-    from: number,
-    to: number,
-  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
-) {
-  const result: T[] = [];
-  for (let from = 0; ; from += 500) {
-    const page = rows<T[]>(await load(from, from + 499));
-    result.push(...page);
-    if (page.length < 500) return result;
-  }
+function rows<T>(result: { data: unknown; error: DbError | null }): T {
+  if (result.error) throwPgError(result.error);
+  return result.data as T;
 }
 
 export function supabaseStore(url: string, key: string, jar: CookieJar): Store {
@@ -105,30 +100,22 @@ export function supabaseStore(url: string, key: string, jar: CookieJar): Store {
     async catalog() {
       const [products, sellers, categories] = await Promise.all([
         db.from("catalog_products").select().order("id"),
-        db.from("sellers").select().order("id"),
+        db.from("sellers").select(sellerColumns).order("id"),
         db.from("categories").select().order("id"),
       ]);
       return {
-        products: rows<Omit<Product, "model_url">[]>(products).map((p) => ({
-          ...p,
-          model_url: null,
-        })),
+        products: rows<Product[]>(products),
         sellers: rows<Seller[]>(sellers),
         categories: rows<Category[]>(categories),
       };
     },
+    async sellers() {
+      return rows<Seller[]>(
+        await db.from("sellers").select(sellerColumns).order("id"),
+      );
+    },
     async categories() {
       return rows<Category[]>(await db.from("categories").select().order("id"));
-    },
-    async withModel(product) {
-      const model = rows<Pick<Product, "model_url"> | null>(
-        await db
-          .from("products")
-          .select("model_url")
-          .eq("id", product.id)
-          .maybeSingle(),
-      );
-      return { ...product, model_url: model?.model_url ?? null };
     },
     async recommendations(user, interests, catalog) {
       // get_recommendations suma por su cuenta los intereses guardados del usuario.
@@ -189,16 +176,13 @@ export function supabaseStore(url: string, key: string, jar: CookieJar): Store {
         p_address: input.address ?? null,
         p_items: input.items,
       });
-      if (result.error) {
-        if (result.error.code === "P0001")
-          throw new AppError(409, result.error.message);
-        throw Error(result.error.message);
-      }
+      if (result.error) throwPgError(result.error);
       return rows<Order[]>(
         await db
           .from("orders")
           .select(orderSelect)
-          .in("id", result.data as string[]),
+          .in("id", result.data as string[])
+          .order("id"),
       );
     },
     async rate(_user, productId, rating) {
@@ -206,7 +190,11 @@ export function supabaseStore(url: string, key: string, jar: CookieJar): Store {
         p_product: productId,
         p_rating: rating,
       });
-      if (error) throw new AppError(403, MESSAGES.reviewNeedsPurchase);
+      if (error) {
+        if (error.code === "42501")
+          throw new AppError(403, MESSAGES.reviewNeedsPurchase);
+        throwPgError(error);
+      }
     },
     async ordersOf(filter) {
       const [column, id] = Object.entries(filter)[0];
@@ -222,7 +210,11 @@ export function supabaseStore(url: string, key: string, jar: CookieJar): Store {
 
     async sellerOf(user) {
       return rows<Seller | null>(
-        await db.from("sellers").select().eq("user_id", user.id).maybeSingle(),
+        await db
+          .from("sellers")
+          .select(sellerColumns)
+          .eq("user_id", user.id)
+          .maybeSingle(),
       );
     },
     async sellerWorkspace(seller) {
@@ -244,7 +236,11 @@ export function supabaseStore(url: string, key: string, jar: CookieJar): Store {
         p_order: orderId,
         p_status: status,
       });
-      if (error) throw new AppError(409, MESSAGES.badTransition);
+      if (error) {
+        if (error.code === "P0001")
+          throw new AppError(409, MESSAGES.badTransition);
+        throwPgError(error);
+      }
     },
     async archiveProduct(seller, productId) {
       const archived = rows<{ id: string }[]>(
@@ -259,12 +255,25 @@ export function supabaseStore(url: string, key: string, jar: CookieJar): Store {
     },
     async saveProduct(seller, { id, input, expectedStock }) {
       if (!id) {
+        const created = rows<{ id: string }>(
+          await db
+            .from("products")
+            .insert({
+              ...input,
+              seller_id: seller.id,
+              slug: slugify(input.name) + "-" + randomUUID().slice(0, 8),
+            })
+            .select("id")
+            .single(),
+        );
+        // Sincroniza la foto principal en product_images (posición 0) con la vista.
         rows(
-          await db.from("products").insert({
-            ...input,
-            seller_id: seller.id,
-            slug: slugify(input.name) + "-" + randomUUID().slice(0, 8),
-          }),
+          await db
+            .from("product_images")
+            .upsert(
+              { product_id: created.id, url: input.image, position: 0 },
+              { onConflict: "product_id,position" },
+            ),
         );
         return;
       }
@@ -280,6 +289,15 @@ export function supabaseStore(url: string, key: string, jar: CookieJar): Store {
         update = update.eq("stock", expectedStock);
       const updated = rows<{ id: string }[]>(await update.select("id"));
       if (!updated.length) throw new AppError(409, MESSAGES.productConflict);
+      // Mantiene alineada la foto principal (posición 0) al reemplazarla desde el panel.
+      rows(
+        await db
+          .from("product_images")
+          .upsert(
+            { product_id: id, url: input.image, position: 0 },
+            { onConflict: "product_id,position" },
+          ),
+      );
     },
     async uploadMedia(user, bytes, mime, extension) {
       const bucket = db.storage.from("product-media");
@@ -292,28 +310,11 @@ export function supabaseStore(url: string, key: string, jar: CookieJar): Store {
       return bucket.getPublicUrl(path).data.publicUrl;
     },
 
-    async adminData(sinceIso) {
-      const [events, orders, sellers] = await Promise.all([
-        all<Event>((from, to) =>
-          db
-            .from("events")
-            .select("id,session_id,kind,created_at")
-            .gte("created_at", sinceIso)
-            .order("id")
-            .range(from, to),
-        ),
-        all<Order>((from, to) =>
-          db
-            .from("orders")
-            .select("id,user_id,seller_id,subtotal,total,commission,created_at")
-            .order("id")
-            .range(from, to),
-        ),
-        all<Pick<Seller, "id" | "origen">>((from, to) =>
-          db.from("sellers").select("id,origen").order("id").range(from, to),
-        ),
-      ]);
-      return { events, orders, sellers };
+    async admin(days = 30) {
+      const raw = rows<AdminAnalyticsSql>(
+        await db.rpc("get_admin_analytics", { p_days: days }),
+      );
+      return adminFromSql(raw);
     },
   };
 }

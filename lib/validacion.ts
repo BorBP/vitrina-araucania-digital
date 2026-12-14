@@ -176,6 +176,30 @@ export function parseProductChange(
 }
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+/** Límite total de petición multipart para fotos de hasta 3 MiB (+128 KiB de cabeceras). */
+const MAX_UPLOAD_REQUEST_BYTES = 3 * 1024 * 1024 + 131_072;
+
+/** Verifica que la cabecera Origin (cuando existe) sea válida y coincida con el host actual. */
+export function assertSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    fail(403, "Origen inválido.");
+  }
+  if (originHost !== new URL(request.url).host) fail(403, "Origen inválido.");
+}
+
+/** Rechaza subidas sobredimensionadas antes de leer el cuerpo multipart en memoria. */
+export function assertUploadContentLength(request: Request) {
+  const raw = request.headers.get("content-length");
+  if (!raw) return;
+  const length = Number(raw);
+  if (Number.isFinite(length) && length > MAX_UPLOAD_REQUEST_BYTES)
+    fail(413, "Sube una foto JPG, PNG, WebP o AVIF de hasta 3 MB.");
+}
 
 /** Revisa que el archivo sea de verdad la imagen que dice ser (bytes mágicos). */
 export function imageMatchesType(bytes: Buffer, kind: string) {

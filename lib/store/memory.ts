@@ -8,7 +8,7 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import data from "@/data/demo.json";
-import { coPurchases, recommend, within } from "../algorithms";
+import { analytics, coPurchases, recommend, within } from "../algorithms";
 import {
   canReview,
   canTransition,
@@ -95,9 +95,13 @@ export function createMemoryState(now = Date.now()) {
 }
 export type MemoryState = ReturnType<typeof createMemoryState>;
 
+const publicSeller = ({ user_id: _userId, ...seller }: Seller): Seller =>
+  seller;
+
 /** Catálogo con estadísticas calculadas, igual que la vista catalog_products. */
 export function memoryCatalog(state: MemoryState, includeInactive = false) {
   const set = state.products.filter((p) => includeInactive || p.active);
+  const publicSellers = state.sellers.map(publicSeller);
   const stats = new Map<
     string,
     { buyers: Set<string>; units: number; ratings: number[] }
@@ -129,7 +133,7 @@ export function memoryCatalog(state: MemoryState, includeInactive = false) {
       ...p,
       reference_price:
         previous && previous.price > p.price ? previous.price : null,
-      seller: state.sellers.find((s) => s.id === p.seller_id)!,
+      seller: publicSellers.find((s) => s.id === p.seller_id)!,
       category: state.categories.find((c) => c.id === p.category_id)!,
       images: [...new Set([p.image, ...p.images])],
       weekly_buyers: buyers.size,
@@ -139,7 +143,7 @@ export function memoryCatalog(state: MemoryState, includeInactive = false) {
       rating_count: ratings.length,
     };
   });
-  return { products, sellers: state.sellers, categories: state.categories };
+  return { products, sellers: publicSellers, categories: state.categories };
 }
 
 export function memoryStore(
@@ -249,11 +253,11 @@ export function memoryStore(
     async catalog() {
       return memoryCatalog(state);
     },
+    async sellers() {
+      return state.sellers.map(publicSeller);
+    },
     async categories() {
       return state.categories;
-    },
-    async withModel(product) {
-      return product;
     },
     async recommendations(user, interests, _catalog) {
       const saved = user
@@ -331,6 +335,7 @@ export function memoryStore(
         user_id: user.id,
         seller_id: group.seller_id,
         session_id: session,
+        request_id: input.request_id,
         delivery: input.delivery,
         shipping_address:
           input.delivery === "shipping" ? input.address!.trim() : null,
@@ -382,7 +387,8 @@ export function memoryStore(
     },
 
     async sellerOf(user) {
-      return state.sellers.find((s) => s.user_id === user.id) ?? null;
+      const seller = state.sellers.find((s) => s.user_id === user.id);
+      return seller ? publicSeller(seller) : null;
     },
     async sellerWorkspace(seller) {
       const all = memoryCatalog(state, true);
@@ -412,7 +418,7 @@ export function memoryStore(
           slug: slugify(input.name) + "-" + newId.slice(0, 8),
           reference_price: null,
           model_url: null,
-          images: [],
+          images: [input.image],
         });
         return;
       }
@@ -432,20 +438,27 @@ export function memoryStore(
           price: product.price,
           changed_at: new Date().toISOString(),
         });
+      const nextImages = [
+        input.image,
+        ...product.images.slice(1).filter((url) => url !== input.image),
+      ];
       Object.assign(product, input, {
         stock: stockChanged ? input.stock : product.stock,
+        images: nextImages,
       });
     },
     async uploadMedia(_user, bytes, mime) {
       return "data:" + mime + ";base64," + bytes.toString("base64");
     },
 
-    async adminData() {
-      return {
-        events: state.events,
-        orders: state.orders,
-        sellers: state.sellers,
-      };
+    async admin(days = 30) {
+      return analytics(
+        state.events,
+        state.orders,
+        state.sellers,
+        Date.now(),
+        days,
+      );
     },
   };
 }

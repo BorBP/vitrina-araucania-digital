@@ -130,7 +130,7 @@ export function homeView(
 }
 
 export function localesView(
-  catalog: Catalog,
+  catalog: Pick<Catalog, "sellers">,
   f: { historical?: boolean; sector?: string },
 ): LocalesResponse {
   return {

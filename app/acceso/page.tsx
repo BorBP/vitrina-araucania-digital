@@ -27,7 +27,7 @@ export default function LoginPage() {
   );
 }
 function Login() {
-  const { demo, user, refreshUser } = useStore();
+  const { demo, demoNotice, user, refreshUser } = useStore();
   const router = useRouter();
   const query = useSearchParams();
   const next = query.get("next");
@@ -149,7 +149,7 @@ function Login() {
           {signup ? "Ya tengo cuenta" : "Crear una cuenta"}
         </button>
       </form>
-      {demo && (
+      {(demo || demoNotice) && (
         <section className="demo-accounts">
           <p className="eyebrow">
             <FlaskConical size={17} /> CUENTAS DEMO
