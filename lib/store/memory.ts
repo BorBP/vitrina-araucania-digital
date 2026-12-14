@@ -69,7 +69,9 @@ const seed = data as unknown as {
 /** Estado inicial desde data/demo.json, con fechas movidas a "ahora". */
 export function createMemoryState(now = Date.now()) {
   const shift = (date: string) =>
-    new Date(now - DAY / 24 - (baseDate - Date.parse(date)) * 0.98).toISOString();
+    new Date(
+      now - DAY / 24 - (baseDate - Date.parse(date)) * 0.98,
+    ).toISOString();
   const recent = <T extends { created_at: string }>(rows: T[]) =>
     rows.map((r) => ({ ...r, created_at: shift(r.created_at) }));
   return {

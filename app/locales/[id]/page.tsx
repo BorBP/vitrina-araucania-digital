@@ -30,7 +30,10 @@ export default function LocalProfile() {
         <Loading />
       ) : (
         <>
-          <section className="artisan-profile" aria-label="Presentación del local">
+          <section
+            className="artisan-profile"
+            aria-label="Presentación del local"
+          >
             <img
               src={local.image}
               alt={"Fotografía de referencia del rubro " + local.sector}
@@ -38,10 +41,16 @@ export default function LocalProfile() {
               height="560"
             />
             <div>
-              <p className="eyebrow">Local {local.local_number} · {local.sector}</p>
+              <p className="eyebrow">
+                Local {local.local_number} · {local.sector}
+              </p>
               <h1>{local.name}</h1>
-              <p className="local-place"><MapPin size={16} /> {local.commune}</p>
-              <p><LocalBadge local={local} /></p>
+              <p className="local-place">
+                <MapPin size={16} /> {local.commune}
+              </p>
+              <p>
+                <LocalBadge local={local} />
+              </p>
               <div className="local-story">
                 <h2>Historia del local</h2>
                 <p>{local.story}</p>

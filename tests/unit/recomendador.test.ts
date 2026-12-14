@@ -91,7 +91,9 @@ describe("recomendador híbrido", () => {
       NOW,
     ))
       expect(scores.total).toBeCloseTo(
-        0.5 * scores.content + 0.3 * scores.collaborative + 0.2 * scores.popularity,
+        0.5 * scores.content +
+          0.3 * scores.collaborative +
+          0.2 * scores.popularity,
       );
   });
 });
@@ -164,6 +166,8 @@ describe("el SQL de producción usa los mismos parámetros", () => {
       `having count(distinct b.user_id) >= ${R.coPurchase.minBuyers}`,
     );
     expect(co).toContain(`limit ${R.coPurchase.limit}`);
-    expect(co).toContain("join public.products p on p.id = item.product_id and p.active ");
+    expect(co).toContain(
+      "join public.products p on p.id = item.product_id and p.active ",
+    );
   });
 });

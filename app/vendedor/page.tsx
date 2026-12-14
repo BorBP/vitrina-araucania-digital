@@ -19,7 +19,7 @@ import { useState, type FormEvent } from "react";
 import { OrderList } from "@/components/orders";
 import { ErrorState, Loading, useStore } from "@/components/shell";
 import { api, useResource } from "@/lib/client";
-import { rutas, type Ok, type Ruta, type SellerResponse } from "@/lib/contrato";
+import { rutas, type Ok, type Ruta } from "@/lib/contrato";
 import {
   clp,
   type Category,
@@ -92,7 +92,10 @@ export default function SellerPage() {
         <Loading />
       ) : (
         <div className="dashboard-layout">
-          <aside className="dashboard-sidebar" aria-label="Secciones del vendedor">
+          <aside
+            className="dashboard-sidebar"
+            aria-label="Secciones del vendedor"
+          >
             <p>{data.seller.name}</p>
             {tabs.map(([name, label, Icon]) => (
               <button
@@ -113,145 +116,148 @@ export default function SellerPage() {
             </Link>
           </aside>
           <div className="dashboard-body">
-          {failed && <ErrorState text={failed} />}
-          {tab === "inventory" && (
-            <>
-              <div className="panel-subhead">
-                <div>
-                  <h2>Productos de tu local</h2>
-                  <p>
-                    {data.products.filter((p) => p.active).length} publicados ·{" "}
-                    {data.products.reduce(
-                      (sum, p) => sum + (p.active ? p.stock : 0),
-                      0,
-                    )}{" "}
-                    unidades disponibles
-                  </p>
+            {failed && <ErrorState text={failed} />}
+            {tab === "inventory" && (
+              <>
+                <div className="panel-subhead">
+                  <div>
+                    <h2>Productos de tu local</h2>
+                    <p>
+                      {data.products.filter((p) => p.active).length} publicados
+                      ·{" "}
+                      {data.products.reduce(
+                        (sum, p) => sum + (p.active ? p.stock : 0),
+                        0,
+                      )}{" "}
+                      unidades disponibles
+                    </p>
+                  </div>
+                  <button
+                    className="button primary"
+                    onClick={() => setForm("new")}
+                  >
+                    <CirclePlus size={17} /> Nuevo producto
+                  </button>
                 </div>
-                <button
-                  className="button primary"
-                  onClick={() => setForm("new")}
-                >
-                  <CirclePlus size={17} /> Nuevo producto
-                </button>
-              </div>
-              {form && (
-                <ProductForm
-                  key={form === "new" ? "new" : form.id}
-                  product={form === "new" ? undefined : form}
-                  categories={data.categories}
-                  busy={busy}
-                  close={() => {
-                    setForm(null);
-                    setFailed("");
-                  }}
-                  save={(input) =>
-                    void mutate(
-                      rutas.guardarPieza,
-                      {
-                        ...input,
-                        id: form === "new" ? undefined : form.id,
-                        expected_stock: form === "new" ? undefined : form.stock,
-                      },
-                      "Producto guardado.",
-                      true,
-                    )
-                  }
-                />
-              )}
-              <div className="surface table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Pieza</th>
-                      <th>Precio</th>
-                      <th>Stock</th>
-                      <th>Estado</th>
-                      <th>Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.products.map((p) => (
-                      <tr key={p.id}>
-                        <td>
-                          <span className="table-product">
-                            <img src={p.image} alt="" />
-                            <span>
-                              <strong>{p.name}</strong>
-                              <small>{p.category?.name ?? p.material}</small>
+                {form && (
+                  <ProductForm
+                    key={form === "new" ? "new" : form.id}
+                    product={form === "new" ? undefined : form}
+                    categories={data.categories}
+                    busy={busy}
+                    close={() => {
+                      setForm(null);
+                      setFailed("");
+                    }}
+                    save={(input) =>
+                      void mutate(
+                        rutas.guardarPieza,
+                        {
+                          ...input,
+                          id: form === "new" ? undefined : form.id,
+                          expected_stock:
+                            form === "new" ? undefined : form.stock,
+                        },
+                        "Producto guardado.",
+                        true,
+                      )
+                    }
+                  />
+                )}
+                <div className="surface table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Pieza</th>
+                        <th>Precio</th>
+                        <th>Stock</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.products.map((p) => (
+                        <tr key={p.id}>
+                          <td>
+                            <span className="table-product">
+                              <img src={p.image} alt="" />
+                              <span>
+                                <strong>{p.name}</strong>
+                                <small>{p.category?.name ?? p.material}</small>
+                              </span>
                             </span>
-                          </span>
-                        </td>
-                        <td>{clp(p.price)}</td>
-                        <td>{p.stock}</td>
-                        <td>
-                          <span
-                            className={
-                              "status-pill " + (p.active ? "completed" : "paid")
-                            }
-                          >
-                            {p.active ? "Publicado" : "Archivado"}
-                          </span>
-                        </td>
-                        <td>
-                          <div className="table-actions">
-                            <button
-                              className="icon-button"
-                              title="Editar"
-                              aria-label={"Editar " + p.name}
-                              onClick={() => setForm(p)}
+                          </td>
+                          <td>{clp(p.price)}</td>
+                          <td>{p.stock}</td>
+                          <td>
+                            <span
+                              className={
+                                "status-pill " +
+                                (p.active ? "completed" : "paid")
+                              }
                             >
-                              <Pencil size={17} />
-                            </button>
-                            {p.active && (
+                              {p.active ? "Publicado" : "Archivado"}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="table-actions">
                               <button
                                 className="icon-button"
-                                title="Archivar"
-                                aria-label={"Archivar " + p.name}
-                                disabled={busy}
-                                onClick={() =>
-                                  void mutate(
-                                    rutas.guardarPieza,
-                                    { id: p.id, archive: true },
-                                    "Producto archivado.",
-                                  )
-                                }
+                                title="Editar"
+                                aria-label={"Editar " + p.name}
+                                onClick={() => setForm(p)}
                               >
-                                <Archive size={17} />
+                                <Pencil size={17} />
                               </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-          {tab === "orders" && (
-            <>
-              <div className="panel-subhead">
-                <div>
-                  <h2>Pedidos recibidos</h2>
-                  <p>Actualiza el estado según el avance de la entrega.</p>
+                              {p.active && (
+                                <button
+                                  className="icon-button"
+                                  title="Archivar"
+                                  aria-label={"Archivar " + p.name}
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void mutate(
+                                      rutas.guardarPieza,
+                                      { id: p.id, archive: true },
+                                      "Producto archivado.",
+                                    )
+                                  }
+                                >
+                                  <Archive size={17} />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
-              <OrderList
-                orders={data.orders}
-                seller
-                onNext={(id, status) => {
-                  if (!busy)
-                    void mutate(
-                      rutas.estadoPedido,
-                      { id, status },
-                      "Estado actualizado.",
-                    );
-                }}
-              />
-            </>
-          )}
-          {tab === "sales" && <Sales orders={data.orders} />}
+              </>
+            )}
+            {tab === "orders" && (
+              <>
+                <div className="panel-subhead">
+                  <div>
+                    <h2>Pedidos recibidos</h2>
+                    <p>Actualiza el estado según el avance de la entrega.</p>
+                  </div>
+                </div>
+                <OrderList
+                  orders={data.orders}
+                  seller
+                  onNext={(id, status) => {
+                    if (!busy)
+                      void mutate(
+                        rutas.estadoPedido,
+                        { id, status },
+                        "Estado actualizado.",
+                      );
+                  }}
+                />
+              </>
+            )}
+            {tab === "sales" && <Sales orders={data.orders} />}
           </div>
         </div>
       )}

@@ -55,7 +55,9 @@ async function stockOf(id: string) {
 
 describe("Tienda (adaptador en memoria)", () => {
   it("inicia sesión con las cuentas demo y recuerda al usuario", async () => {
-    expect(await store.login("cliente@vitrina.example", "mala-clave")).toBeNull();
+    expect(
+      await store.login("cliente@vitrina.example", "mala-clave"),
+    ).toBeNull();
     const profile = await store.login(
       "cliente@vitrina.example",
       "AraucaniaDemo26!",
@@ -105,7 +107,9 @@ describe("Tienda (adaptador en memoria)", () => {
   });
 
   it("el vendedor avanza el estado del pedido solo en orden", async () => {
-    const [order] = await checkout([{ id: BUFANDA, quantity: 1, price: 18900 }]);
+    const [order] = await checkout([
+      { id: BUFANDA, quantity: 1, price: 18900 },
+    ]);
     const local = (await store.sellerOf(vendedor))!;
     await expect(
       store.setOrderStatus(local, order.id, "completed"),
@@ -131,13 +135,19 @@ describe("Tienda (adaptador en memoria)", () => {
     };
     await checkout([{ id: BUFANDA, quantity: 1, price: piece.price }]);
     await expect(
-      store.saveProduct(local, { id: BUFANDA, input, expectedStock: piece.stock }),
+      store.saveProduct(local, {
+        id: BUFANDA,
+        input,
+        expectedStock: piece.stock,
+      }),
     ).rejects.toMatchObject({ status: 409 });
   });
 
   it("guarda el precio anterior como referencia al bajar el precio", async () => {
     const local = (await store.sellerOf(vendedor))!;
-    const piece = (await store.catalog()).products.find((p) => p.id === BUFANDA)!;
+    const piece = (await store.catalog()).products.find(
+      (p) => p.id === BUFANDA,
+    )!;
     await store.saveProduct(local, {
       id: BUFANDA,
       input: { ...piece, price: piece.price - 1000 },

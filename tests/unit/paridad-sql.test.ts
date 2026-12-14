@@ -105,9 +105,10 @@ describe("SQL de producción = TypeScript del modo demo", () => {
         interests,
         Date.now(),
       );
-      expect(sql.map((r) => r.product_id), `usuario ${user}`).toEqual(
-        ts.map((r) => r.product.id),
-      );
+      expect(
+        sql.map((r) => r.product_id),
+        `usuario ${user}`,
+      ).toEqual(ts.map((r) => r.product.id));
       sql.forEach((row, i) =>
         expect(Number(row.total)).toBeCloseTo(ts[i].scores.total, 9),
       );

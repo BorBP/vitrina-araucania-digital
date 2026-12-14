@@ -71,7 +71,9 @@ export interface Store {
   ): Promise<void>;
   checkout(user: Profile, session: string, input: Checkout): Promise<Order[]>;
   rate(user: Profile, productId: string, rating: number): Promise<void>;
-  ordersOf(filter: { user_id: string } | { seller_id: string }): Promise<Order[]>;
+  ordersOf(
+    filter: { user_id: string } | { seller_id: string },
+  ): Promise<Order[]>;
 
   // Vendedor
   sellerOf(user: Profile): Promise<Seller | null>;
@@ -109,7 +111,6 @@ export interface Store {
 export const bundledImage = (url: string) =>
   /^\/fotos\/[a-z0-9-]+\.webp$/i.test(url) ||
   /^\/art\/[a-z0-9-]+\.svg$/i.test(url);
-
 
 /** Slug base de una pieza nueva (se le agrega un sufijo único). */
 export const slugify = (value: string) =>

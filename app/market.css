@@ -825,7 +825,7 @@
   text-align: left;
   white-space: nowrap;
 }
-.dashboard-sidebar :is(a,button):hover,
+.dashboard-sidebar :is(a, button):hover,
 .dashboard-sidebar .on {
   background: var(--accent-tint);
   color: var(--green);

@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CreditCard, MapPin, ShieldCheck, Truck } from "lucide-react";
+import {
+  ArrowRight,
+  CreditCard,
+  MapPin,
+  ShieldCheck,
+  Truck,
+} from "lucide-react";
 import { LocalCard } from "@/components/locales";
 import {
   CategoryCards,
@@ -25,13 +31,21 @@ export default function Home() {
         <div className="market-hero">
           <div className="market-hero-copy">
             <p className="eyebrow">Mercado Municipal de Temuco</p>
-            <h1>Artesanía de<br className="hero-break" /> La Araucanía</h1>
-            <p>Recorre los oficios del Mercado de Temuco en una vitrina que recupera la memoria de sus locales tras el incendio de 2016.</p>
+            <h1>
+              Artesanía de
+              <br className="hero-break" /> La Araucanía
+            </h1>
+            <p>
+              Recorre los oficios del Mercado de Temuco en una vitrina que
+              recupera la memoria de sus locales tras el incendio de 2016.
+            </p>
             <div className="actions">
               <Link href="/catalogo" className="button primary">
                 Explorar catálogo <ArrowRight size={17} />
               </Link>
-              <Link href="/locales" className="arrow-link">Conocer los locales</Link>
+              <Link href="/locales" className="arrow-link">
+                Conocer los locales
+              </Link>
             </div>
           </div>
           <img
@@ -44,10 +58,34 @@ export default function Home() {
         </div>
       </section>
       <ul className="wrap trust-bar" aria-label="Opciones de compra">
-        <li><CreditCard size={21} /><div><strong>Medios de pago</strong><span>Webpay y Mercado Pago</span></div></li>
-        <li><Truck size={21} /><div><strong>Despacho a todo Chile</strong><span>Chilexpress y Starken</span></div></li>
-        <li><MapPin size={21} /><div><strong>Retiro en Temuco</strong><span>Disponible según el local</span></div></li>
-        <li><ShieldCheck size={21} /><div><strong>Compra protegida</strong><span>Pagos simulados en el prototipo</span></div></li>
+        <li>
+          <CreditCard size={21} />
+          <div>
+            <strong>Medios de pago</strong>
+            <span>Webpay y Mercado Pago</span>
+          </div>
+        </li>
+        <li>
+          <Truck size={21} />
+          <div>
+            <strong>Despacho a todo Chile</strong>
+            <span>Chilexpress y Starken</span>
+          </div>
+        </li>
+        <li>
+          <MapPin size={21} />
+          <div>
+            <strong>Retiro en Temuco</strong>
+            <span>Disponible según el local</span>
+          </div>
+        </li>
+        <li>
+          <ShieldCheck size={21} />
+          <div>
+            <strong>Compra protegida</strong>
+            <span>Pagos simulados en el prototipo</span>
+          </div>
+        </li>
       </ul>
       {error ? (
         <div className="wrap section">

@@ -3,12 +3,7 @@
 // usuario. Sin HTTP: se prueba directo en tests/unit/validacion.test.ts.
 import { CART_LIMITS } from "./comercio";
 import { fail } from "./errors";
-import type {
-  Checkout,
-  EventKind,
-  OrderStatus,
-  ProductInput,
-} from "./types";
+import type { Checkout, EventKind, OrderStatus, ProductInput } from "./types";
 
 type Body = Record<string, unknown>;
 export const uuidPattern =
@@ -47,7 +42,10 @@ export function parseEvents(body: Body) {
   return events.map((event) => {
     const kind = text(event?.kind, 30);
     const product = text(event?.product_id, 40);
-    if (!trackable.has(kind) || (kind !== "visit" && !uuidPattern.test(product)))
+    if (
+      !trackable.has(kind) ||
+      (kind !== "visit" && !uuidPattern.test(product))
+    )
       fail(400, "Evento inválido.");
     return {
       kind: kind as EventKind,

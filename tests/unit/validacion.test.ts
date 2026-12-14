@@ -46,9 +46,9 @@ describe("validación de la compra", () => {
     expect(status(() => parseCheckout(checkout({ items: many })))).toBe(400);
   });
   it("exige dirección para despacho", () => {
-    expect(status(() => parseCheckout(checkout({ delivery: "shipping" })))).toBe(
-      400,
-    );
+    expect(
+      status(() => parseCheckout(checkout({ delivery: "shipping" }))),
+    ).toBe(400);
   });
   it("el pago rechazado responde 402", () => {
     expect(status(() => parseCheckout(checkout({ payment: "declined" })))).toBe(
@@ -59,14 +59,19 @@ describe("validación de la compra", () => {
 
 describe("otras entradas", () => {
   it("credenciales: correo válido y ruta conocida", () => {
-    expect(status(() => parseCredentials({ email: "x", password: "12345678" }, "login"))).toBe(400);
+    expect(
+      status(() =>
+        parseCredentials({ email: "x", password: "12345678" }, "login"),
+      ),
+    ).toBe(400);
     expect(
       status(() =>
         parseCredentials({ email: "a@b.cl", password: "12345678" }, "otra"),
       ),
     ).toBe(404);
     expect(
-      parseCredentials({ email: "A@B.CL", password: "12345678" }, "login").email,
+      parseCredentials({ email: "A@B.CL", password: "12345678" }, "login")
+        .email,
     ).toBe("a@b.cl");
   });
   it("eventos: visit sin pieza, el resto con pieza", () => {

@@ -89,18 +89,34 @@ export function StoreShell({ children }: { children: ReactNode }) {
     setSession(await api(rutas.me));
   }
   useEffect(() => {
-    void refreshUser().catch(() => setSession({ user: null, demo: false }));
-    try {
-      const saved: CartLine[] = JSON.parse(localStorage.getItem("va-cart") ?? "[]");
-      setCart(restoreCart(saved));
-    } catch {
-      setCart([]);
-    }
-    setLoaded(true);
+    let active = true;
+    void api(rutas.me)
+      .then((next) => {
+        if (active) setSession(next);
+      })
+      .catch(() => {
+        if (active) setSession({ user: null, demo: false });
+      });
+    // Hidrata el carrito en microtarea para evitar desajuste SSR y renders en cascada.
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const saved: CartLine[] = JSON.parse(
+          localStorage.getItem("va-cart") ?? "[]",
+        );
+        setCart(restoreCart(saved));
+      } catch {
+        setCart([]);
+      }
+      setLoaded(true);
+    });
     if (!sessionStorage.getItem("va-visit")) {
       sessionStorage.setItem("va-visit", "1");
       emit("visit");
     }
+    return () => {
+      active = false;
+    };
   }, []);
   useEffect(() => {
     if (loaded) {
@@ -209,21 +225,34 @@ export function StoreShell({ children }: { children: ReactNode }) {
             >
               <ShoppingBag size={20} />
               <span className="tool-label">Carrito</span>
-              <span className="cart-count" aria-hidden="true">{bagCount}</span>
+              <span className="cart-count" aria-hidden="true">
+                {bagCount}
+              </span>
             </Link>
           </div>
         </div>
         <div className="market-navline">
           <div className="wrap market-nav-wrap">
             <nav className="market-nav" aria-label="Navegación principal">
-              <Link href="/catalogo" aria-current={pathname === "/catalogo" ? "page" : undefined}>
+              <Link
+                href="/catalogo"
+                aria-current={pathname === "/catalogo" ? "page" : undefined}
+              >
                 Todo el catálogo
               </Link>
               {departments.map(([id, name]) => (
-                <Link key={id} href={"/catalogo?category=" + id}>{name}</Link>
+                <Link key={id} href={"/catalogo?category=" + id}>
+                  {name}
+                </Link>
               ))}
             </nav>
-            <Link className="market-region" href="/locales" aria-current={pathname.startsWith("/locales") ? "page" : undefined}>
+            <Link
+              className="market-region"
+              href="/locales"
+              aria-current={
+                pathname.startsWith("/locales") ? "page" : undefined
+              }
+            >
               <MapPin size={16} /> Locales del Mercado
             </Link>
           </div>
@@ -235,7 +264,9 @@ export function StoreShell({ children }: { children: ReactNode }) {
           <div>
             <Logo />
             <p>Artesanía y oficios de La Araucanía.</p>
-            <p className="footer-location"><MapPin size={15} /> Temuco, Chile</p>
+            <p className="footer-location">
+              <MapPin size={15} /> Temuco, Chile
+            </p>
           </div>
           <nav className="footer-links" aria-label="Enlaces de la tienda">
             <div>
@@ -250,7 +281,11 @@ export function StoreShell({ children }: { children: ReactNode }) {
             <div>
               <strong>Ayuda</strong>
               <Link href="/pedidos">Mis pedidos</Link>
-              {!isPanel && <button type="button" onClick={() => setOpen(true)}>Ayuda de compra</button>}
+              {!isPanel && (
+                <button type="button" onClick={() => setOpen(true)}>
+                  Ayuda de compra
+                </button>
+              )}
             </div>
             <div>
               <strong>Información legal</strong>
@@ -261,8 +296,12 @@ export function StoreShell({ children }: { children: ReactNode }) {
         </div>
         <div className="wrap footer-bottom">
           <small>Vitrina Araucanía · Proyecto INACAP</small>
-          <div className="payment-marks" aria-label="Medios de pago en el prototipo">
-            <span>Webpay</span><span>Mercado Pago</span>
+          <div
+            className="payment-marks"
+            aria-label="Medios de pago en el prototipo"
+          >
+            <span>Webpay</span>
+            <span>Mercado Pago</span>
           </div>
         </div>
         {user && (

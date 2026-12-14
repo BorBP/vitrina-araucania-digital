@@ -52,12 +52,23 @@ export default function AdminPage() {
         <Loading />
       ) : (
         <div className="dashboard-layout">
-          <nav className="dashboard-sidebar" aria-label="Secciones de administración">
+          <nav
+            className="dashboard-sidebar"
+            aria-label="Secciones de administración"
+          >
             <p>Administración</p>
-            <a href="#indicadores"><Activity size={17} /> Indicadores</a>
-            <a href="#segmentos"><Users size={17} /> Segmentos</a>
-            <a href="#ventas"><ChartNoAxesColumn size={17} /> Ventas</a>
-            <a href="#conversion"><Target size={17} /> Recorrido de compra</a>
+            <a href="#indicadores">
+              <Activity size={17} /> Indicadores
+            </a>
+            <a href="#segmentos">
+              <Users size={17} /> Segmentos
+            </a>
+            <a href="#ventas">
+              <ChartNoAxesColumn size={17} /> Ventas
+            </a>
+            <a href="#conversion">
+              <Target size={17} /> Recorrido de compra
+            </a>
           </nav>
           <div className="dashboard-body">
             <Dashboard data={data} />

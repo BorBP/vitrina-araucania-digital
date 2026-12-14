@@ -21,8 +21,15 @@ export function CategoryCards({ categories }: { categories: Category[] }) {
           href={"/locales?sector=" + encodeURIComponent(cat.name)}
           className="department-card"
         >
-          <img src={"/fotos/rubro-" + cat.slug + ".webp"} alt="" width="240" height="156" />
-          <span>{cat.name} <ArrowRight size={14} aria-hidden="true" /></span>
+          <img
+            src={"/fotos/rubro-" + cat.slug + ".webp"}
+            alt=""
+            width="240"
+            height="156"
+          />
+          <span>
+            {cat.name} <ArrowRight size={14} aria-hidden="true" />
+          </span>
         </Link>
       ))}
     </div>
@@ -37,8 +44,9 @@ export function ProductCard({
 }) {
   const { add } = useStore();
   const card = useRef<HTMLElement>(null);
+  const isRecommended = Boolean(recommendation);
   useEffect(() => {
-    if (!recommendation || !card.current) return;
+    if (!isRecommended || !card.current) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -50,10 +58,9 @@ export function ProductCard({
     );
     observer.observe(card.current);
     return () => observer.disconnect();
-  }, [Boolean(recommendation), p.id]);
+  }, [isRecommended, p.id]);
   const click = () => {
-    if (recommendation)
-      emit("rec_click", p.id);
+    if (recommendation) emit("rec_click", p.id);
   };
   const detail = p.images.find((src) => src !== p.image);
   return (
@@ -63,9 +70,22 @@ export function ProductCard({
         onClick={click}
         className="product-image"
       >
-        <img src={p.image} alt={p.name} loading="lazy" width="640" height="640" />
+        <img
+          src={p.image}
+          alt={p.name}
+          loading="lazy"
+          width="640"
+          height="640"
+        />
         {detail && (
-          <img className="product-hover" src={detail} alt="" loading="lazy" width="640" height="640" />
+          <img
+            className="product-hover"
+            src={detail}
+            alt=""
+            loading="lazy"
+            width="640"
+            height="640"
+          />
         )}
         {p.stock > 0 && p.stock <= 3 && (
           <span className="badge scarcity">Últimas unidades</span>
@@ -84,9 +104,19 @@ export function ProductCard({
           Local {p.seller.local_number} · {p.seller.name}
         </Link>
         {p.rating_count > 0 && (
-          <span className="piece-rating" aria-label={p.recent_rating.toFixed(1) + " de 5 estrellas, " + p.rating_count + " valoraciones"}>
+          <span
+            className="piece-rating"
+            aria-label={
+              p.recent_rating.toFixed(1) +
+              " de 5 estrellas, " +
+              p.rating_count +
+              " valoraciones"
+            }
+          >
             <Star size={13} aria-hidden="true" />
-            {p.recent_rating.toLocaleString("es-CL", { maximumFractionDigits: 1 })}
+            {p.recent_rating.toLocaleString("es-CL", {
+              maximumFractionDigits: 1,
+            })}
             <span>({p.rating_count})</span>
           </span>
         )}

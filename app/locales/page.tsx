@@ -38,7 +38,8 @@ function Locales() {
       <div className="page-heading">
         <h1>Recorre los locales</h1>
         <p>
-          Conoce los oficios, las historias y las piezas de cada local de la vitrina del Mercado de Temuco.
+          Conoce los oficios, las historias y las piezas de cada local de la
+          vitrina del Mercado de Temuco.
         </p>
       </div>
       <div className="surface local-filters">
