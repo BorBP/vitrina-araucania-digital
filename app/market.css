@@ -7,6 +7,7 @@
   border-radius: var(--radius);
   background: var(--white);
   color: var(--ink);
+  overscroll-behavior: contain;
 }
 .model-dialog::backdrop {
   background: rgb(26 35 30 / 76%);
@@ -17,6 +18,10 @@
   align-items: start;
   gap: 8px;
   margin-bottom: 10px;
+}
+.model-dialog header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .model-dialog header h2 {
   font-size: clamp(1.25rem, 3vw, 1.5rem);
@@ -87,6 +92,7 @@
   border: 1px solid var(--line);
   border-radius: 50%;
   font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
 .checkout-progress [aria-current="step"] {
   color: var(--green);
@@ -119,6 +125,7 @@
 }
 .checkout-review dd {
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .market-header {
@@ -160,11 +167,15 @@
   display: grid;
   place-items: center;
   flex: 0 0 48px;
+  min-height: 44px;
   color: var(--green);
   border-left: 1px solid var(--line);
+  transition: background-color 140ms var(--ease-out);
 }
-.market-search button:hover {
-  background: var(--accent-tint);
+@media (hover: hover) and (pointer: fine) {
+  .market-search button:hover {
+    background: var(--accent-tint);
+  }
 }
 .market-tools {
   display: flex;
@@ -176,8 +187,9 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
-  padding: 4px 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
 }
 .tool-label {
   display: none;
@@ -189,6 +201,7 @@
   padding: 0 4px;
   line-height: 18px;
   border-radius: 4px;
+  font-variant-numeric: tabular-nums;
 }
 .market-navline {
   border-top: 1px solid var(--line);
@@ -212,7 +225,7 @@
   display: flex;
   align-items: center;
   white-space: nowrap;
-  min-height: 42px;
+  min-height: 44px;
   border-bottom: 2px solid transparent;
 }
 .market-nav a:first-child,
@@ -225,11 +238,15 @@
   margin-left: auto;
   font-size: 0.82rem;
 }
-.market-nav a:hover,
 .market-nav a[aria-current="page"],
-.market-region:hover,
 .market-region[aria-current="page"] {
   border-bottom-color: var(--green);
+}
+@media (hover: hover) and (pointer: fine) {
+  .market-nav a:hover,
+  .market-region:hover {
+    border-bottom-color: var(--green);
+  }
 }
 .market-nav a:focus-visible,
 .market-region:focus-visible {
@@ -329,6 +346,10 @@
   min-width: 0;
   gap: 8px;
 }
+.trust-bar li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .trust-bar svg {
   color: var(--green);
 }
@@ -381,9 +402,11 @@
   font-weight: 700;
   line-height: 1.25;
 }
-.department-card:hover span {
-  color: var(--green);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .department-card:hover span {
+    color: var(--green);
+    text-decoration: underline;
+  }
 }
 @media (min-width: 600px) {
   .market-hero {
@@ -438,17 +461,17 @@
 .product-image img {
   aspect-ratio: 1;
   height: auto;
-  transition: opacity 180ms ease;
-}
-.product-image:hover img {
-  transform: none;
+  transition: opacity 180ms var(--ease-out);
 }
 .product-image .product-hover {
   position: absolute;
   inset: 0;
   opacity: 0;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
+  .product-image:hover img {
+    transform: none;
+  }
   .product-image:hover .product-hover {
     opacity: 1;
   }
@@ -463,9 +486,11 @@
 .piece-title {
   letter-spacing: -0.01em;
 }
-.piece-title:hover,
-.piece-location:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .piece-title:hover,
+  .piece-location:hover {
+    text-decoration: underline;
+  }
 }
 .piece-location {
   display: block;
@@ -556,6 +581,9 @@
 .product-information summary::-webkit-details-marker {
   display: none;
 }
+.product-information summary svg {
+  transition: transform 180ms var(--ease-out);
+}
 .product-information details[open] summary svg {
   transform: rotate(180deg);
 }
@@ -601,6 +629,8 @@
 }
 .local-card > div {
   padding: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .local-number {
   position: absolute;
@@ -657,6 +687,10 @@
   display: grid;
   align-items: center;
   gap: 24px;
+}
+.artisan-profile > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .artisan-profile img {
   width: 100%;
@@ -716,10 +750,12 @@
   text-align: left;
   color: var(--muted);
 }
-.footer-links a:hover,
-.footer-links button:hover {
-  color: var(--green);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .footer-links a:hover,
+  .footer-links button:hover {
+    color: var(--green);
+    text-decoration: underline;
+  }
 }
 .footer-location,
 .footer-bottom,
@@ -761,7 +797,7 @@
   gap: 8px;
   position: fixed;
   right: 24px;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
   min-height: 44px;
   padding: 0 12px;
@@ -772,19 +808,27 @@
   font-size: 0.82rem;
   font-weight: 750;
   box-shadow: 0 3px 12px rgb(22 57 43 / 12%);
+  transition:
+    background-color 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
 }
-.chat-launcher:hover {
-  background: var(--accent-tint);
+.chat-launcher:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .chat-launcher:hover {
+    background: var(--accent-tint);
+  }
 }
 .chat {
   right: 24px;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 @media (max-width: 550px) {
   .chat-launcher,
   .chat {
     right: 12px;
-    bottom: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
   .chat-launcher {
     width: 44px;
@@ -821,6 +865,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   padding: 8px;
   border-radius: 4px;
   font-size: 0.82rem;
@@ -828,10 +873,15 @@
   text-align: left;
   white-space: nowrap;
 }
-.dashboard-sidebar :is(a, button):hover,
 .dashboard-sidebar .on {
   background: var(--accent-tint);
   color: var(--green);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-sidebar :is(a, button):hover {
+    background: var(--accent-tint);
+    color: var(--green);
+  }
 }
 .dashboard-body {
   min-width: 0;

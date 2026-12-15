@@ -9,7 +9,7 @@ export default function Privacy() {
       </Link>
       <div className="page-heading">
         <p className="eyebrow">
-          <ShieldCheck size={17} /> DATOS Y PRIVACIDAD
+          <ShieldCheck size={17} /> Datos y privacidad
         </p>
         <h1>Privacidad</h1>
         <p>Información sobre el uso de datos en este prototipo académico.</p>

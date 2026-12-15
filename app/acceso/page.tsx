@@ -89,7 +89,7 @@ function Login() {
     <div className="wrap interior account-wrap">
       <div className="page-heading">
         <p className="eyebrow">
-          <UserRound size={16} /> TU CUENTA
+          <UserRound size={16} /> Tu cuenta
         </p>
         <h1>{signup ? "Crea tu cuenta" : "Inicia sesión"}</h1>
         <p>
@@ -152,7 +152,7 @@ function Login() {
       {(demo || demoNotice) && (
         <section className="demo-accounts">
           <p className="eyebrow">
-            <FlaskConical size={17} /> CUENTAS DEMO
+            <FlaskConical size={17} /> Cuentas demo
           </p>
           <div>
             {accounts.map(({ label, email, icon: Icon }) => (

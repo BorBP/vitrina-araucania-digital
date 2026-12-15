@@ -16,7 +16,7 @@ export default function MyOrders() {
     <div className="wrap interior compact">
       <div className="page-heading">
         <p className="eyebrow">
-          <Package size={17} /> TU CUENTA
+          <Package size={17} /> Tu cuenta
         </p>
         <h1>Mis pedidos</h1>
         <p>Revisa el estado de tus compras por local.</p>
