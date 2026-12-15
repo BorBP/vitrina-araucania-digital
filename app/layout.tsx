@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { StoreShell } from "@/components/shell";
+import { serverSession } from "@/lib/server";
 import "./globals.css";
 import "./market.css";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
@@ -12,13 +15,23 @@ export const metadata: Metadata = {
     "Explora artesanía de La Araucanía y recorre los locales del Mercado de Temuco.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const initialSession = await serverSession();
   return (
     <html lang="es-CL">
+      <head>
+        <link
+          rel="preload"
+          href="/fonts/dm-sans.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body>
-        <StoreShell>{children}</StoreShell>
+        <StoreShell initialSession={initialSession}>{children}</StoreShell>
       </body>
     </html>
   );

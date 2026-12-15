@@ -1,12 +1,19 @@
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import {
+  filtersFrom,
+  homeView,
+  productView,
+  searchCatalog,
+  type CatalogFilters,
+} from "./catalogo";
+import {
   createMemoryState,
   memoryStore,
   type MemoryState,
 } from "./store/memory";
 import { supabaseStore } from "./store/supabase";
-import type { Store } from "./store/types";
+import type { CookieJar, Store } from "./store/types";
 import type { Profile } from "./types";
 import { uuidPattern } from "./validacion";
 
@@ -27,7 +34,7 @@ const runtime = globalThis as typeof globalThis & {
 };
 
 /** La única decisión de modo: con variables de Supabase, Supabase; si no, demo. */
-function openStore(jar: Awaited<ReturnType<typeof cookies>>): Store {
+function openStore(jar: CookieJar): Store {
   if (url && key) return supabaseStore(url, key, jar);
   const state = (runtime.vitrinaData ??= createMemoryState());
   return memoryStore(
@@ -59,4 +66,69 @@ export function setGuestInterests(ctx: Context, values: string[]) {
     ...safeCookie,
     maxAge: 3600 * 24 * 90,
   });
+}
+
+/** Lectura inicial desde Server Components sin mutar cookies en renderizado RSC. */
+async function readOnlyServerContext() {
+  const jar = await cookies();
+  const readOnlyJar: CookieJar = {
+    get: (name) => jar.get(name),
+    getAll: () => jar.getAll(),
+    set: () => {},
+    delete: () => {},
+  };
+  const store = openStore(readOnlyJar);
+  const user = await store.currentUser();
+  const interests = (readOnlyJar.get("va-interests")?.value ?? "")
+    .split(",")
+    .filter((id) => uuidPattern.test(id));
+  return { store, user, interests };
+}
+
+export async function serverSession() {
+  const { store, user } = await readOnlyServerContext();
+  return {
+    user,
+    demo: store.mode === "demo",
+    demoNotice:
+      store.mode === "demo" || process.env.VITRINA_PUBLIC_DEMO === "1",
+  };
+}
+
+export async function serverHomeData() {
+  const { store, user, interests } = await readOnlyServerContext();
+  const catalog = await store.catalog();
+  const ranking = await store.recommendations(user, interests, catalog);
+  return {
+    data: homeView(catalog, ranking),
+    userId: user?.id ?? null,
+  };
+}
+
+export async function serverCatalogData(filters: CatalogFilters) {
+  const { store } = await readOnlyServerContext();
+  return searchCatalog(await store.catalog(), filters);
+}
+
+export function filtersFromRecord(
+  record: Record<string, string | string[] | undefined>,
+) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(record)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first !== undefined) params.set(key, first);
+  }
+  return { query: params.toString(), filters: filtersFrom(params) };
+}
+
+export async function serverProductData(slug: string) {
+  const { store, user, interests } = await readOnlyServerContext();
+  const catalog = await store.catalog();
+  const product = catalog.products.find((p) => p.slug === slug);
+  if (!product) return null;
+  const [personal, alsoBought] = await Promise.all([
+    store.recommendations(user, interests, catalog),
+    store.coPurchases(product, catalog),
+  ]);
+  return productView(catalog, product, personal, alsoBought);
 }

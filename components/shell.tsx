@@ -76,8 +76,14 @@ export function Logo() {
   );
 }
 
-export function StoreShell({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<MeResponse | null>(null);
+export function StoreShell({
+  children,
+  initialSession = null,
+}: {
+  children: ReactNode;
+  initialSession?: MeResponse | null;
+}) {
+  const [session, setSession] = useState<MeResponse | null>(initialSession);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState("");
@@ -121,13 +127,16 @@ export function StoreShell({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     let active = true;
-    void api(rutas.me)
-      .then((next) => {
-        if (active) setSession(next);
-      })
-      .catch(() => {
-        if (active) setSession({ user: null, demo: false, demoNotice: false });
-      });
+    if (!initialSession) {
+      void api(rutas.me)
+        .then((next) => {
+          if (active) setSession(next);
+        })
+        .catch(() => {
+          if (active)
+            setSession({ user: null, demo: false, demoNotice: false });
+        });
+    }
     // Hidrata el carrito en microtarea para evitar desajuste SSR y renders en cascada.
     queueMicrotask(() => {
       if (!active) return;
@@ -148,7 +157,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialSession]);
   useEffect(() => {
     if (loaded) {
       try {

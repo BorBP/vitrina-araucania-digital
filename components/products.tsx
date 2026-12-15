@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, CircleHelp, ShoppingBag, Star } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { emit } from "@/lib/client";
 import {
   clp,
@@ -24,6 +24,9 @@ export function CategoryCards({ categories }: { categories: Category[] }) {
           <img
             src={"/fotos/rubro-" + cat.slug + ".webp"}
             alt=""
+            loading="lazy"
+            decoding="async"
+            fetchPriority="low"
             width="240"
             height="156"
           />
@@ -38,12 +41,15 @@ export function CategoryCards({ categories }: { categories: Category[] }) {
 export function ProductCard({
   product: p,
   recommendation,
+  priority = false,
 }: {
   product: Product;
   recommendation?: Recommendation;
+  priority?: boolean;
 }) {
   const { add } = useStore();
   const card = useRef<HTMLElement>(null);
+  const [showDetail, setShowDetail] = useState(false);
   const isRecommended = Boolean(recommendation);
   useEffect(() => {
     if (!isRecommended || !card.current) return;
@@ -68,21 +74,26 @@ export function ProductCard({
       <Link
         href={"/producto/" + p.slug}
         onClick={click}
+        onMouseEnter={() => detail && setShowDetail(true)}
+        onFocus={() => detail && setShowDetail(true)}
         className="product-image"
       >
         <img
           src={p.image}
           alt={p.name}
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          decoding={priority ? "sync" : "async"}
+          fetchPriority={priority ? "high" : "low"}
           width="640"
           height="640"
         />
-        {detail && (
+        {detail && showDetail && (
           <img
             className="product-hover"
             src={detail}
             alt=""
             loading="lazy"
+            decoding="async"
             width="640"
             height="640"
           />
@@ -165,11 +176,17 @@ export function ProductCard({
     </article>
   );
 }
-export function ProductGrid({ products }: { products: Product[] }) {
+export function ProductGrid({
+  products,
+  eagerCount = 0,
+}: {
+  products: Product[];
+  eagerCount?: number;
+}) {
   return (
     <div className="product-grid">
-      {products.map((p) => (
-        <ProductCard product={p} key={p.id} />
+      {products.map((p, index) => (
+        <ProductCard product={p} key={p.id} priority={index < eagerCount} />
       ))}
     </div>
   );

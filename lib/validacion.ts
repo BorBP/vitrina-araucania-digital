@@ -189,7 +189,13 @@ export function assertSameOrigin(request: Request) {
   } catch {
     fail(403, "Origen inválido.");
   }
-  if (originHost !== new URL(request.url).host) fail(403, "Origen inválido.");
+  const forwarded = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const expectedHost =
+    forwarded || request.headers.get("host") || new URL(request.url).host;
+  if (originHost !== expectedHost) fail(403, "Origen inválido.");
 }
 
 /** Rechaza subidas sobredimensionadas antes de leer el cuerpo multipart en memoria. */

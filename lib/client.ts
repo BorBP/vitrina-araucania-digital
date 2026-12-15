@@ -46,15 +46,26 @@ export function emit(kind: EventKind, product_id?: string) {
   void api(rutas.eventos, { kind, product_id }).catch(() => {});
 }
 
-export function useResource<T>(path: Ruta<T> | null) {
+export function useResource<T>(
+  path: Ruta<T> | null,
+  initialPath?: string,
+  initialData?: T,
+) {
   const [state, setState] = useState<{
     path: string;
     value?: T;
     error?: string;
-  } | null>(null);
+  } | null>(() =>
+    initialPath !== undefined && initialData !== undefined
+      ? { path: initialPath, value: initialData }
+      : null,
+  );
   const [version, setVersion] = useState(0);
   useEffect(() => {
     if (!path) return;
+    if (version === 0 && initialData !== undefined && initialPath === path) {
+      return;
+    }
     let live = true;
     api(path).then(
       (value) => {
@@ -67,10 +78,16 @@ export function useResource<T>(path: Ruta<T> | null) {
     return () => {
       live = false;
     };
-  }, [path, version]);
+  }, [path, version, initialPath, initialData]);
+  const current =
+    state?.path === path
+      ? state
+      : initialData !== undefined && initialPath === path
+        ? { path: initialPath, value: initialData, error: undefined }
+        : null;
   return {
-    data: state?.path === path ? state?.value : undefined,
-    error: state?.path === path ? state?.error : undefined,
+    data: current?.value,
+    error: current?.error,
     refresh: () => setVersion((value) => value + 1),
   };
 }
