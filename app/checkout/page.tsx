@@ -88,7 +88,7 @@ export default function CheckoutPage() {
       <div className="wrap interior compact">
         <div className="empty confirmation">
           <CircleCheck size={48} />
-          <p className="eyebrow">PAGO SIMULADO APROBADO</p>
+          <p className="eyebrow">Pago simulado aprobado</p>
           <h1>¡Pedido confirmado!</h1>
           <p>
             Generamos{" "}
@@ -116,7 +116,7 @@ export default function CheckoutPage() {
       </p>
       <div className="page-heading">
         <p className="eyebrow">
-          <LockKeyhole size={14} /> COMPRA DE PRUEBA
+          <LockKeyhole size={14} /> Compra de prueba
         </p>
         <h1>Entrega y pago</h1>
         <p>Elige cómo recibir tus piezas y prueba el pago simulado.</p>

@@ -32,7 +32,7 @@ export default function AdminPage() {
       </p>
       <div className="page-heading">
         <p className="eyebrow">
-          <Activity size={17} /> DESEMPEÑO DE LA VITRINA
+          <Activity size={17} /> Desempeño de la vitrina
         </p>
         <h1>Panel de administración</h1>
         <p>Actividad de los últimos 30 días y segmentación de clientes.</p>
@@ -143,7 +143,7 @@ function Dashboard({ data }: { data: Analytics }) {
         <header>
           <div>
             <p className="eyebrow">
-              <Users size={17} /> MODELO K-MEANS · RFM
+              <Users size={17} /> Modelo K-Means · RFM
             </p>
             <h2>Segmentos de clientes</h2>
             <p className="muted">
@@ -187,7 +187,7 @@ function Dashboard({ data }: { data: Analytics }) {
         <section id="ventas" className="surface chart">
           <header>
             <div>
-              <p className="eyebrow">ÚLTIMOS 14 DÍAS</p>
+              <p className="eyebrow">Últimos 14 días</p>
               <h2>Ventas diarias</h2>
             </div>
             <span className="chart-legend">
@@ -228,7 +228,7 @@ function Dashboard({ data }: { data: Analytics }) {
         <section id="conversion" className="surface chart funnel">
           <header>
             <div>
-              <p className="eyebrow">ÚLTIMOS 30 DÍAS</p>
+              <p className="eyebrow">Últimos 30 días</p>
               <h2>Recorrido de compra</h2>
             </div>
           </header>

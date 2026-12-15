@@ -1,14 +1,26 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Archive, CirclePlus, Pencil } from "lucide-react";
 import { useState } from "react";
-import { SellerProductForm } from "@/components/seller/seller-product-form";
 import {
   clp,
   type Category,
   type Product,
   type ProductInput,
 } from "@/lib/types";
+
+const SellerProductForm = dynamic(
+  () =>
+    import("@/components/seller/seller-product-form").then(
+      (mod) => mod.SellerProductForm,
+    ),
+  { ssr: false },
+);
+
+const preloadForm = () => {
+  void import("@/components/seller/seller-product-form");
+};
 
 /** Inventario del local con tabla de piezas, alta/edición y archivado. */
 export function SellerInventory({
@@ -39,7 +51,12 @@ export function SellerInventory({
             unidades disponibles
           </p>
         </div>
-        <button className="button primary" onClick={() => setForm("new")}>
+        <button
+          className="button primary"
+          onMouseEnter={preloadForm}
+          onFocus={preloadForm}
+          onClick={() => setForm("new")}
+        >
           <CirclePlus size={17} /> Nuevo producto
         </button>
       </div>
@@ -100,6 +117,8 @@ export function SellerInventory({
                       className="icon-button"
                       title="Editar"
                       aria-label={"Editar " + p.name}
+                      onMouseEnter={preloadForm}
+                      onFocus={preloadForm}
                       onClick={() => setForm(p)}
                     >
                       <Pencil size={17} />

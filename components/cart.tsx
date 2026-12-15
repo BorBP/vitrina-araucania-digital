@@ -43,7 +43,7 @@ export function CartPage() {
         <Link href="/">Inicio</Link> / <span>Carrito</span>
       </p>
       <div className="page-heading">
-        <p className="eyebrow">TU COMPRA</p>
+        <p className="eyebrow">Tu compra</p>
         <h1>Tu carrito</h1>
         <p>Revisa las piezas que elegiste en cada local.</p>
       </div>

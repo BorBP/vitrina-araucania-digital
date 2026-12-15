@@ -111,7 +111,11 @@ export function ProductCard({
         >
           {p.name}
         </Link>
-        <Link className="piece-location" href={"/locales/" + p.seller_id}>
+        <Link
+          className="piece-location"
+          href={"/locales/" + p.seller_id}
+          title={"Local " + p.seller.local_number + " · " + p.seller.name}
+        >
           Local {p.seller.local_number} · {p.seller.name}
         </Link>
         {p.rating_count > 0 && (

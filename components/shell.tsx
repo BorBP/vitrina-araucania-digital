@@ -1,9 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowRight,
   CircleHelp,
   Compass,
   FlaskConical,
@@ -13,7 +13,6 @@ import {
   ShoppingBag,
   MessageCircle,
   UserRound,
-  X,
 } from "lucide-react";
 import {
   createContext,
@@ -34,8 +33,18 @@ import {
   setQuantity,
 } from "@/lib/carrito";
 import { api, emit } from "@/lib/client";
-import { rutas, type AssistantResponse, type MeResponse } from "@/lib/contrato";
-import { clp, type CartLine, type Product, type Profile } from "@/lib/types";
+import { rutas, type MeResponse } from "@/lib/contrato";
+import { type CartLine, type Product, type Profile } from "@/lib/types";
+
+const AssistantPanel = dynamic(
+  () =>
+    import("@/components/assistant-panel").then((mod) => mod.AssistantPanel),
+  { ssr: false },
+);
+
+const preloadAssistant = () => {
+  void import("@/components/assistant-panel");
+};
 
 /** Estado compartido del sitio: sesión, carrito y avisos. */
 type ShellState = {
@@ -324,7 +333,12 @@ export function StoreShell({
               <strong>Ayuda</strong>
               <Link href="/pedidos">Mis pedidos</Link>
               {!isPanel && (
-                <button type="button" onClick={openAssistant}>
+                <button
+                  type="button"
+                  onMouseEnter={preloadAssistant}
+                  onFocus={preloadAssistant}
+                  onClick={openAssistant}
+                >
                   Ayuda de compra
                 </button>
               )}
@@ -367,13 +381,15 @@ export function StoreShell({
       </footer>
       {!isPanel &&
         (open ? (
-          <Assistant onClose={closeAssistant} />
+          <AssistantPanel onClose={closeAssistant} />
         ) : (
           <button
             ref={launcherRef}
             className="chat-launcher"
             type="button"
             aria-label="Abrir asistente de compras"
+            onMouseEnter={preloadAssistant}
+            onFocus={preloadAssistant}
             onClick={openAssistant}
           >
             <MessageCircle size={19} /> <span>Ayuda de compra</span>
@@ -385,133 +401,6 @@ export function StoreShell({
         </div>
       )}
     </StoreContext.Provider>
-  );
-}
-
-type ChatReply = AssistantResponse;
-function Assistant({ onClose }: { onClose: () => void }) {
-  const [message, setMessage] = useState("");
-  const [turns, setTurns] = useState<{ question: string; reply: ChatReply }[]>(
-    [],
-  );
-  const [busy, setBusy] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    function handleKey(event: KeyboardEvent) {
-      if (
-        event.key === "Escape" &&
-        !event.defaultPrevented &&
-        !document.querySelector("dialog[open]")
-      ) {
-        event.preventDefault();
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose]);
-  async function ask(question: string) {
-    if (!question.trim() || busy) return;
-    setBusy(true);
-    setMessage("");
-    try {
-      const reply = await api(rutas.asistente, { message: question });
-      setTurns((list) => [...list, { question, reply }]);
-    } catch (error) {
-      setTurns((list) => [
-        ...list,
-        {
-          question,
-          reply: {
-            answer: (error as Error).message,
-            products: [],
-            source: "error",
-          },
-        },
-      ]);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <section className="chat" aria-label="Asistente de compras">
-      <header>
-        <div>
-          <MessageCircle size={19} /> <strong>Asistente de compras</strong>
-        </div>
-        <button
-          className="icon-button"
-          type="button"
-          aria-label="Cerrar chat"
-          onClick={onClose}
-        >
-          <X size={18} />
-        </button>
-      </header>
-      <div className="chat-history" aria-live="polite">
-        <p className="chat-answer">
-          Hola, ¿qué pieza estás buscando? Cuéntame tu presupuesto o el material
-          que prefieres.
-        </p>
-        {!turns.length && (
-          <button
-            type="button"
-            className="chat-prompt"
-            onClick={() => ask("Busco un regalo de lana bajo $20.000")}
-          >
-            Busco un regalo de lana bajo $20.000 <ArrowRight size={14} />
-          </button>
-        )}
-        {turns.map(({ question, reply }, i) => (
-          <div className="chat-turn" key={i}>
-            <p className="chat-question">{question}</p>
-            <p className="chat-answer">{reply.answer}</p>
-            {reply.products.map((p) => (
-              <Link key={p.id} href={"/producto/" + p.slug} onClick={onClose}>
-                <span>{p.name}</span>
-                <strong>{clp(p.price)}</strong>
-              </Link>
-            ))}
-            {reply.source !== "error" && (
-              <small>
-                {reply.source === "ia"
-                  ? "Respuesta asistida por IA"
-                  : "Búsqueda en el catálogo"}
-              </small>
-            )}
-          </div>
-        ))}
-        {busy && <p>Buscando en la vitrina…</p>}
-      </div>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void ask(message);
-        }}
-      >
-        <input
-          ref={inputRef}
-          aria-label="Mensaje para el asistente"
-          placeholder="Escribe tu consulta"
-          value={message}
-          maxLength={350}
-          onChange={(event) => setMessage(event.target.value)}
-        />
-        <button
-          className="button primary icon-button"
-          type="submit"
-          disabled={busy || !message.trim()}
-          aria-label="Enviar consulta"
-        >
-          <ArrowRight size={19} />
-        </button>
-      </form>
-    </section>
   );
 }
 

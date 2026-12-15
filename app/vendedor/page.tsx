@@ -58,7 +58,7 @@ export default function SellerPage() {
       </p>
       <div className="page-heading">
         <p className="eyebrow">
-          <Store size={17} /> TU LOCAL
+          <Store size={17} /> Tu local
         </p>
         <h1>Panel del vendedor</h1>
         <p>

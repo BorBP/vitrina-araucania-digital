@@ -21,12 +21,17 @@
   --error-tint: #fff2ef;
   --radius: 6px;
   --space: 8px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 * {
   box-sizing: border-box;
 }
 html {
   scroll-behavior: smooth;
+  /* Evita destello de toque gris/azul, zoom de texto en horizontal y rebotes al arrastrar en móviles. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
 }
 body {
   margin: 0;
@@ -47,6 +52,23 @@ a {
 button {
   cursor: pointer;
   color: inherit;
+}
+button,
+a,
+[role="button"],
+summary,
+.category-card {
+  /* Desactiva el retardo táctil de 300 ms en móviles sin bloquear el desplazamiento. */
+  touch-action: manipulation;
+}
+button,
+.button,
+.icon-button,
+.bag-add,
+.category-card,
+[role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
 }
 button:disabled {
   opacity: 0.58;
@@ -132,15 +154,23 @@ p {
 .icon-button {
   display: inline-grid;
   place-items: center;
-  min-width: 37px;
-  min-height: 37px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: var(--radius);
   background: transparent;
   border: 1px solid transparent;
   padding: 5px;
+  transition:
+    background-color 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
 }
-.icon-button:hover {
-  background: var(--cream);
+.icon-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .icon-button:hover {
+    background: var(--cream);
+  }
 }
 .cart-icon {
   position: relative;
@@ -165,11 +195,9 @@ p {
   align-items: center;
   gap: 7px;
   color: var(--green);
-  font-size: 0.735rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  font-weight: 800;
+  font-weight: 700;
   margin: 0 0 12px;
 }
 .actions {
@@ -179,7 +207,7 @@ p {
   gap: 10px;
 }
 .button {
-  min-height: 43px;
+  min-height: 44px;
   border-radius: var(--radius);
   display: inline-flex;
   align-items: center;
@@ -192,26 +220,35 @@ p {
   text-align: center;
   color: var(--green);
   font-size: 0.88rem;
+  transition:
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+.button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .button.primary {
   background: var(--green);
   color: var(--white);
   border-color: var(--green);
 }
-.button.primary:hover:not(:disabled) {
-  background: var(--forest);
-  border-color: var(--forest);
-}
 .button.secondary {
   border-color: var(--control);
   background: var(--white);
 }
-.button.secondary:hover:not(:disabled) {
-  background: var(--cream);
-  border-color: var(--green);
+@media (hover: hover) and (pointer: fine) {
+  .button.primary:hover:not(:disabled) {
+    background: var(--forest);
+    border-color: var(--forest);
+  }
+  .button.secondary:hover:not(:disabled) {
+    background: var(--cream);
+    border-color: var(--green);
+  }
 }
 .button.small {
-  min-height: 35px;
+  min-height: 36px;
   padding: 6px 10px;
   font-size: 0.8rem;
 }
@@ -239,9 +276,11 @@ p {
   color: var(--green);
   font-size: 0.88rem;
 }
-.arrow-link:hover,
-.text-button:hover {
-  color: var(--green);
+@media (hover: hover) and (pointer: fine) {
+  .arrow-link:hover,
+  .text-button:hover {
+    color: var(--green);
+  }
 }
 .centered {
   justify-content: center;
@@ -263,11 +302,27 @@ p {
   border-radius: var(--radius);
   background: var(--white);
   min-width: 0;
+  transition:
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
 }
-.category-card:hover,
+.category-card:active {
+  transform: scale(0.97);
+}
 .category-card[aria-pressed="true"] {
   border-color: var(--green);
   background: var(--accent-tint);
+}
+@media (hover: hover) and (pointer: fine) {
+  .category-card:hover {
+    border-color: var(--green);
+    background: var(--accent-tint);
+  }
+}
+.category-card > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .category-card strong,
 .category-card small {
@@ -305,10 +360,12 @@ p {
   width: 100%;
   aspect-ratio: 1.19;
   object-fit: cover;
-  transition: transform 0.22s ease;
+  transition: transform 0.22s var(--ease-out);
 }
-.product-image:hover img {
-  transform: scale(1.045);
+@media (hover: hover) and (pointer: fine) {
+  .product-image:hover img {
+    transform: scale(1.045);
+  }
 }
 .badge {
   position: absolute;
@@ -328,24 +385,25 @@ p {
 .product-card-body {
   padding: 10px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 .piece-title {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-weight: 680;
   font-size: 0.95rem;
   line-height: 1.25;
   letter-spacing: -0.037em;
 }
-.piece-title:hover {
-  color: var(--green);
-}
 .piece-location {
   color: var(--muted);
   font-size: 0.7rem;
   display: block;
+  min-width: 0;
   min-height: 24px;
   line-height: 24px;
   overflow: hidden;
@@ -353,7 +411,7 @@ p {
   text-overflow: ellipsis;
 }
 .piece-price {
-  min-height: 33px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -363,23 +421,36 @@ p {
 .piece-price strong {
   font-size: 1rem;
   letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 del {
   color: var(--muted);
   font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
 }
 .bag-add {
   margin-left: auto;
   display: grid;
   place-items: center;
   border-radius: var(--radius);
-  min-width: 32px;
-  height: 32px;
+  min-width: 44px;
+  min-height: 44px;
   background: var(--cream);
   color: var(--green);
+  transition:
+    background-color 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
 }
-.bag-add:hover:not(:disabled) {
-  background: var(--accent-tint);
+.bag-add:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .piece-title:hover {
+    color: var(--green);
+  }
+  .bag-add:hover:not(:disabled) {
+    background: var(--accent-tint);
+  }
 }
 .explain {
   border-top: 1px solid var(--line);
@@ -413,6 +484,7 @@ del {
 .explain dd {
   font-weight: 800;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .seller-grid {
   display: grid;
@@ -423,6 +495,7 @@ del {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
+  min-width: 0;
 }
 .seller-card img {
   width: 100%;
@@ -431,6 +504,8 @@ del {
 }
 .seller-card > div {
   padding: 17px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .seller-card .eyebrow {
   margin-bottom: 7px;
@@ -444,9 +519,13 @@ del {
   margin-top: 6px;
   color: var(--muted);
 }
-.seller-card .eyebrow,
-.seller-card a:hover {
+.seller-card .eyebrow {
   color: var(--green);
+}
+@media (hover: hover) and (pointer: fine) {
+  .seller-card a:hover {
+    color: var(--green);
+  }
 }
 .seller-card .arrow-link {
   margin-top: 10px;
@@ -455,6 +534,7 @@ del {
   background: var(--cream);
   color: var(--ink);
   margin-top: 28px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 .footer-main {
   display: grid;
@@ -478,9 +558,11 @@ del {
   flex-wrap: wrap;
   font-weight: 730;
 }
-.footer-main nav a:hover,
-.footer-session button:hover {
-  color: var(--green);
+@media (hover: hover) and (pointer: fine) {
+  .footer-main nav a:hover,
+  .footer-session button:hover {
+    color: var(--green);
+  }
 }
 .footer-session {
   padding-bottom: 18px;
@@ -503,8 +585,10 @@ del {
   flex-wrap: wrap;
   margin-bottom: 23px;
 }
-.breadcrumbs a:hover {
-  color: var(--green);
+@media (hover: hover) and (pointer: fine) {
+  .breadcrumbs a:hover {
+    color: var(--green);
+  }
 }
 .page-heading {
   margin-bottom: 24px;
@@ -591,11 +675,13 @@ textarea {
   width: 100%;
   padding: 9px 10px;
   line-height: 1.3;
-  min-height: 38px;
+  min-height: 42px;
   border: 1px solid var(--control);
   border-radius: 7px;
   background: var(--white);
   font: inherit;
+  /* Tamaño mínimo de 16 px para evitar el zoom automático en Safari móvil al enfocar campos. */
+  font-size: 1rem;
   color: var(--ink);
   min-width: 0;
 }
@@ -645,7 +731,7 @@ textarea {
 }
 .catalog-filter .range {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
 }
 .result-header {
@@ -703,17 +789,22 @@ textarea {
 }
 .detail-copy h1 {
   font-size: clamp(1.6rem, 2.4vw, 2rem);
+  overflow-wrap: anywhere;
 }
 .shop-link {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 9px;
   color: var(--muted);
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
-.shop-link:hover {
-  color: var(--green);
+@media (hover: hover) and (pointer: fine) {
+  .shop-link:hover {
+    color: var(--green);
+  }
 }
 .detail-price {
   margin: 12px 0 8px;
@@ -725,6 +816,7 @@ textarea {
 .detail-price strong {
   font-size: 2.05rem;
   letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
 }
 .detail-price span {
   color: var(--muted);
@@ -732,6 +824,7 @@ textarea {
 }
 .detail-price del {
   font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
 }
 .description {
   margin: 12px 0;
@@ -796,6 +889,8 @@ textarea {
 }
 .detail-story > div {
   padding: 6px 18px 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .detail-story p:not(.eyebrow) {
   margin: 10px 0;
@@ -835,12 +930,14 @@ textarea {
 .order-list {
   display: grid;
   gap: 12px;
+  min-width: 0;
 }
 .cart-group,
 .order-summary,
 .checkout-step,
 .order-item {
   padding: 15px;
+  min-width: 0;
 }
 .cart-group header,
 .order-item header,
@@ -851,6 +948,15 @@ textarea {
   gap: 8px;
   flex-wrap: wrap;
 }
+.cart-group header > div,
+.order-item header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cart-group header strong {
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
 .cart-group h2,
 .checkout-step h2,
 .order-summary h2 {
@@ -860,29 +966,40 @@ textarea {
 .order-delivery {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
   color: var(--muted);
   font-size: 0.83rem;
   margin-top: 4px;
+  overflow-wrap: anywhere;
 }
 .cart-line {
   display: grid;
-  grid-template-columns: auto minmax(75px, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 6px;
   border-top: 1px solid var(--line);
   padding: 10px 0;
   margin-top: 7px;
 }
+.cart-line > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cart-line > button {
+  flex-shrink: 0;
+}
 .cart-line img {
   width: 48px;
   height: 44px;
   object-fit: cover;
   border-radius: 7px;
+  flex-shrink: 0;
 }
 .cart-line p {
   color: var(--muted);
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 .quantity-stepper {
   display: flex;
@@ -891,15 +1008,23 @@ textarea {
   border-radius: 7px;
   font-weight: 800;
   font-size: 0.79rem;
+  flex-shrink: 0;
 }
 .quantity-stepper button {
   display: grid;
   place-items: center;
+  min-width: 40px;
+  min-height: 44px;
   padding: 6px;
+  transition: transform 140ms var(--ease-out);
+}
+.quantity-stepper button:active:not(:disabled) {
+  transform: scale(0.95);
 }
 .quantity-stepper span {
-  min-width: 13px;
+  min-width: 18px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .shipping-progress {
   display: grid;
@@ -950,6 +1075,15 @@ progress::-moz-progress-bar {
 .order-summary dd,
 .order-summary .summary-total {
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.order-summary dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-summary dd {
+  flex-shrink: 0;
+  text-align: right;
 }
 .summary-total {
   border-top: 1px solid var(--line);
@@ -1041,9 +1175,16 @@ progress::-moz-progress-bar {
   justify-content: space-between;
   gap: 7px;
   list-style: none;
-}
-.order-item li {
   flex-wrap: wrap;
+}
+.order-item li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-item li strong,
+.order-item footer strong {
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 .rate-item {
   flex: 0 0 100%;
@@ -1119,6 +1260,9 @@ th {
   font-weight: 750;
   background: var(--cream);
 }
+td {
+  font-variant-numeric: tabular-nums;
+}
 tbody tr:last-child td {
   border: none;
 }
@@ -1126,12 +1270,20 @@ tbody tr:last-child td {
   display: flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
 }
 .table-product img {
   width: 45px;
   height: 39px;
   object-fit: cover;
   border-radius: 6px;
+  flex-shrink: 0;
+}
+.table-product > span {
+  min-width: 0;
+  max-width: 240px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .table-product small {
   display: block;
@@ -1202,6 +1354,7 @@ tbody tr:last-child td {
   font-size: clamp(1.3rem, 2vw, 1.6rem);
   letter-spacing: -0.05em;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 .kpi small {
   color: var(--muted);
@@ -1279,13 +1432,16 @@ tbody tr:last-child td {
   gap: 6px;
   font-size: 0.85rem;
 }
+.funnel-row strong {
+  font-variant-numeric: tabular-nums;
+}
 .segment-chart p.muted {
   margin-top: 5px;
 }
 .chat {
   position: fixed;
   right: 11px;
-  bottom: 59px;
+  bottom: calc(59px + env(safe-area-inset-bottom, 0px));
   z-index: 19;
   width: min(calc(100vw - 22px), 370px);
   background: var(--white);
@@ -1307,15 +1463,18 @@ tbody tr:last-child td {
   align-items: center;
   gap: 6px;
 }
-.chat header button:hover {
-  background: var(--forest);
+@media (hover: hover) and (pointer: fine) {
+  .chat header button:hover {
+    background: var(--forest);
+  }
 }
 .chat-history {
   display: grid;
   gap: 8px;
   padding: 11px;
-  max-height: min(51vh, 400px);
+  max-height: min(51dvh, 400px);
   overflow: auto;
+  overscroll-behavior: contain;
   font-size: 0.87rem;
 }
 .chat-answer,
@@ -1323,6 +1482,7 @@ tbody tr:last-child td {
   padding: 7px 9px;
   border-radius: var(--radius);
   background: var(--cream);
+  overflow-wrap: anywhere;
 }
 .chat-question {
   background: var(--accent-tint);
@@ -1344,9 +1504,19 @@ tbody tr:last-child td {
   text-align: left;
   font-weight: 700;
 }
-.chat-turn a:hover,
-.chat-prompt:hover {
-  background: var(--cream);
+.chat-turn a span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chat-turn a strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  .chat-turn a:hover,
+  .chat-prompt:hover {
+    background: var(--cream);
+  }
 }
 .chat-turn small {
   color: var(--muted);
@@ -1362,7 +1532,7 @@ tbody tr:last-child td {
 }
 .toast {
   position: fixed;
-  bottom: 65px;
+  bottom: calc(65px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
@@ -1543,5 +1713,6 @@ tbody tr:last-child td {
   *::after {
     scroll-behavior: auto !important;
     transition: none !important;
+    animation: none !important;
   }
 }
