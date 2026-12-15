@@ -108,7 +108,7 @@ npm run typecheck      # tsc --noEmit
 npm test               # 83 tests unitarios y de integración SQL en PGlite (9 suites)
 npm run build          # Build de producción Next.js
 npx playwright install chromium
-npm run test:e2e       # 9 recorridos E2E en Playwright (puerto 3100, incluye flujo por teclado a 390 px)
+npm run test:e2e       # 10 recorridos E2E en Playwright (puerto 3100, incluye flujo por teclado a 390 px)
 ```
 
 Con Supabase local activo se puede ejecutar la suite E2E contra Postgres real definiendo `VITRINA_TEST_SUPABASE=1`. La integración continua en [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre todas estas etapas en cada PR.

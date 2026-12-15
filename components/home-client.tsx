@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { preload } from "react-dom";
 import {
   ArrowRight,
   CreditCard,
@@ -28,10 +27,6 @@ export function HomeClient({
   initialData: HomeResponse;
   initialUserId: string | null;
 }) {
-  preload("/fotos/portada-mercado.webp", {
-    as: "image",
-    fetchPriority: "high",
-  });
   const { user, ready } = useStore();
   const initialPath = rutas.inicio(
     initialUserId ? "identity=" + initialUserId : undefined,
@@ -64,13 +59,19 @@ export function HomeClient({
               </Link>
             </div>
           </div>
-          <img
-            src="/fotos/portada-mercado.webp"
-            width="1200"
-            height="680"
-            fetchPriority="high"
-            alt="Artesanía del sur de Chile"
-          />
+          <picture>
+            <source
+              media="(max-width: 599px)"
+              srcSet="/fotos/portada-mercado-800.webp"
+            />
+            <img
+              src="/fotos/portada-mercado.webp"
+              width="1200"
+              height="690"
+              fetchPriority="high"
+              alt="Artesanía del sur de Chile"
+            />
+          </picture>
         </div>
       </section>
       <ul className="wrap trust-bar" aria-label="Opciones de compra">

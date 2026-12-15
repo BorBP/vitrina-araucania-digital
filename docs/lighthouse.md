@@ -54,6 +54,17 @@ Todas las rutas cumplen los umbrales de la tarea `T031`: **Accessibility ≥ 95*
 
 > **Nota sobre `/`:** al pasar el contenido inicial a hidratación desde el servidor se eliminó el salto de diseño (`CLS: 0.035 → 0`). En red móvil simulada (`1.6 Mbps`), las 15 imágenes WebP bajo el pliegue compiten con la portada (`223 KB`), por lo que el LCP simulado de `/` sube de `2.7 s` a `5.0 s` manteniendo `Performance 82` (`≥ 80`), mientras `/catalogo` y `/producto/jarron-volcan` alcanzan `100/100/100/100`.
 
+### Corrección posterior de la portada
+
+La portada se volvió a medir con los mismos parámetros (3 corridas por versión, resultados estables). La causa principal del LCP era el peso de la foto: en celular se descargaba la versión de 1200 px (`223 KB`). Ahora `<picture>` entrega `portada-mercado-800.webp` (`79 KB`) bajo 600 px de ancho.
+
+| Ruta `/`               | Performance | Accessibility | Best Practices | SEO |   LCP | CLS |
+| ---------------------- | ----------: | ------------: | -------------: | --: | ----: | --: |
+| Antes (`d49e741`)      |       81-82 |           100 |            100 | 100 | 5.1 s |   0 |
+| Con foto móvil liviana |          98 |           100 |            100 | 100 | 2.5 s |   0 |
+
+Se descartó aplicar `content-visibility: auto` a las secciones inferiores: no mejoró el LCP y bajó Accessibility a `96`.
+
 ## Cambios aplicados
 
 1. **Contraste y tamaño táctil (`app/globals.css`):** se retiró `opacity: 0.85` de `.demo-bar span` (sube a ~`6.0:1`) y se fijó `min-height: 24px` en `.piece-title` y `.piece-location` conservando truncado con puntos suspensivos.
@@ -61,7 +72,7 @@ Todas las rutas cumplen los umbrales de la tarea `T031`: **Accessibility ≥ 95*
    - `serverSession`, `serverHomeData`, `serverCatalogData` y `serverProductData` leen el contexto en modo solo lectura sin mutar cookies durante RSC.
    - `StoreShell` recibe `initialSession`, evitando el desplazamiento de `.demo-bar` al cargar.
    - `/catalogo` recibe `searchParams` directamente desde el Server Component sin `<Suspense fallback={<Loading />}>`.
-   - Precarga de `dm-sans.woff2` y `portada-mercado.webp`, `fetchPriority="high"` en la imagen principal de producto y en la primera pieza del catálogo, `loading="lazy"` + `fetchPriority="low"` en tarjetas bajo el pliegue y carga diferida de `.product-hover` al pasar el cursor o enfocar.
+   - Precarga de `dm-sans.woff2`, `fetchPriority="high"` en la imagen principal de producto y en la primera pieza del catálogo, `loading="lazy"` + `fetchPriority="low"` en tarjetas bajo el pliegue y carga diferida de `.product-hover` al pasar el cursor o enfocar.
 3. **Validación de origen (`lib/validacion.ts`):** `assertSameOrigin` compara `Origin` contra `x-forwarded-host` o `host` antes de caer en `new URL(request.url).host`, resolviendo el `403` de `/api/events` en `127.0.0.1` sin relajar el bloqueo cross-origin.
 4. **Foco por teclado en checkout (`app/checkout/page.tsx`):** al avanzar o retroceder de paso (`1. Entrega` → `2. Pago de prueba` → `3. Revisa tu pedido`), el foco pasa al encabezado del paso activo (`tabIndex={-1}`) para que `Tab` recorra sus controles en orden sin saltar directo al pie de página.
 
