@@ -478,3 +478,143 @@ test("administración, KPI, k-means y privacidad", async ({ page }) => {
   await page.getByRole("link", { name: "Privacidad", exact: true }).click();
   await expect(page.getByText(/Ley 19\.628/)).toBeVisible();
 });
+
+test("compra completa solo con teclado y sin desborde en 390 px", async ({
+  page,
+}) => {
+  async function tabTo(
+    check: () => Promise<boolean>,
+    limit = 80,
+    label = "elemento esperado",
+  ) {
+    for (let i = 0; i < limit; i++) {
+      await page.keyboard.press("Tab");
+      if (await check()) return;
+    }
+    throw new Error("No se alcanzó con Tab: " + label);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ["/", "/catalogo", "/producto/jarron-volcan"]) {
+    await page.goto(route);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      route,
+    ).toBeLessThanOrEqual(390);
+  }
+
+  await tabTo(
+    () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.tagName === "BUTTON" &&
+          (document.activeElement.textContent ?? "").includes(
+            "Agregar al carrito",
+          ),
+      ),
+    60,
+    "Agregar al carrito",
+  );
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("link", { name: /Carrito, 1 productos/ }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: /Carrito, 1 productos/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/carrito");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+
+  await tabTo(
+    () =>
+      page.evaluate(
+        () => document.activeElement?.getAttribute("href") === "/checkout",
+      ),
+    40,
+    "Continuar al pago",
+  );
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/checkout");
+
+  await tabTo(
+    () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.getAttribute("href") ===
+          "/acceso?next=/checkout",
+      ),
+    40,
+    "Ir al acceso",
+  );
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/acceso?next=/checkout");
+
+  await tabTo(
+    () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.getAttribute("type") === "email" ||
+          document.activeElement?.getAttribute("autocomplete") === "email",
+      ),
+    40,
+    "Correo electrónico",
+  );
+  await page.keyboard.type("cliente@vitrina.example");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("AraucaniaDemo26!");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/checkout");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+
+  await tabTo(
+    () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.tagName === "BUTTON" &&
+          (document.activeElement.textContent ?? "").includes(
+            "Continuar al pago",
+          ),
+      ),
+    40,
+    "Continuar al pago (paso 1)",
+  );
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "2. Pago de prueba" }),
+  ).toBeVisible();
+
+  await tabTo(
+    () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.tagName === "BUTTON" &&
+          (document.activeElement.textContent ?? "").includes("Revisar pedido"),
+      ),
+    20,
+    "Revisar pedido",
+  );
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "3. Revisa tu pedido" }),
+  ).toBeVisible();
+
+  await tabTo(
+    () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.tagName === "BUTTON" &&
+          (document.activeElement.textContent ?? "").includes("Simular pago"),
+      ),
+    20,
+    "Simular pago",
+  );
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "¡Pedido confirmado!" }),
+  ).toBeVisible();
+});

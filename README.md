@@ -105,10 +105,10 @@ psql "$SUPABASE_DEMO_DB_URL" -v ON_ERROR_STOP=1 -f scripts/reset-demo.sql -f sup
 npm run format:check   # Formato Prettier
 npm run lint           # ESLint 9 (Next.js core-web-vitals + TypeScript)
 npm run typecheck      # tsc --noEmit
-npm test               # 82 tests unitarios y de integración SQL en PGlite (9 suites)
+npm test               # 83 tests unitarios y de integración SQL en PGlite (9 suites)
 npm run build          # Build de producción Next.js
 npx playwright install chromium
-npm run test:e2e       # 8 recorridos E2E en Playwright (puerto 3100)
+npm run test:e2e       # 9 recorridos E2E en Playwright (puerto 3100, incluye flujo por teclado a 390 px)
 ```
 
 Con Supabase local activo se puede ejecutar la suite E2E contra Postgres real definiendo `VITRINA_TEST_SUPABASE=1`. La integración continua en [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre todas estas etapas en cada PR.
@@ -129,7 +129,7 @@ También están disponibles las capturas de [local histórico](docs/capturas/loc
 
 - **Arquitectura y separación de responsabilidades:** consolidación del contrato tipado ([`lib/contrato.ts`](lib/contrato.ts)), adaptadores intercambiables (`Store`), reglas de negocio centralizadas ([`lib/comercio.ts`](lib/comercio.ts)), vistas puras de catálogo ([`lib/catalogo.ts`](lib/catalogo.ts)) y descomposición del panel de vendedor en componentes especializados ([`components/seller/`](components/seller/)).
 - **Endurecimiento PostgreSQL, seguridad y analítica:** diseño y validación de la migración [`202612140001_hardening_and_indexes.sql`](supabase/migrations/202612140001_hardening_and_indexes.sql) (índices, esquema `private`, políticas RLS optimizadas, `get_admin_analytics`, orden determinista en `checkout_orders`, saneamiento de `catalog_products`), validación segura de `Origin` y límite de subida `413` antes de leer `formData`, y script de restauración [`scripts/reset-demo.sql`](scripts/reset-demo.sql).
-- **Calidad, accesibilidad y pruebas:** configuración de ESLint, Prettier y CI en GitHub Actions, ampliación de pruebas en PGlite (paridad SQL/TS, RLS real por rol y analítica), dimensiones explícitas en imágenes, cierre con `Escape` y restauración de foco en diálogos y chat.
+- **Calidad, accesibilidad y pruebas:** configuración de ESLint, Prettier y CI en GitHub Actions, ampliación de pruebas en PGlite (paridad SQL/TS, RLS real por rol y analítica), dimensiones explícitas en imágenes, cierre con `Escape`, restauración de foco en diálogos y chat, y auditoría móvil Lighthouse documentada en [`docs/lighthouse.md`](docs/lighthouse.md).
 - **Recursos y licencias:** curación y atribución de las 141 fotografías WebP, tipografías OFL y modelo 3D en [`public/fotos/CREDITOS.md`](public/fotos/CREDITOS.md) y [`app/creditos/page.tsx`](app/creditos/page.tsx).
 
 ## Declaración honesta de uso de IA

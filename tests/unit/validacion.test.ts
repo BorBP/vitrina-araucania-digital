@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  assertSameOrigin,
   imageMatchesType,
   parseCheckout,
   parseCredentials,
@@ -106,5 +107,27 @@ describe("otras entradas", () => {
     const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
     expect(imageMatchesType(png, "png")).toBe(true);
     expect(imageMatchesType(png, "jpeg")).toBe(false);
+  });
+  it("origen: acepta el host real cuando next start normaliza request.url y rechaza origen ajeno", () => {
+    const loopback = new Request("http://localhost:3102/api/events", {
+      method: "POST",
+      headers: { origin: "http://127.0.0.1:3102", host: "127.0.0.1:3102" },
+    });
+    expect(() => assertSameOrigin(loopback)).not.toThrow();
+
+    const forwarded = new Request("http://localhost:3000/api/events", {
+      method: "POST",
+      headers: {
+        origin: "https://vitrina.example.cl",
+        "x-forwarded-host": "vitrina.example.cl",
+      },
+    });
+    expect(() => assertSameOrigin(forwarded)).not.toThrow();
+
+    const cross = new Request("http://localhost:3102/api/events", {
+      method: "POST",
+      headers: { origin: "https://evil.example", host: "127.0.0.1:3102" },
+    });
+    expect(status(() => assertSameOrigin(cross))).toBe(403);
   });
 });

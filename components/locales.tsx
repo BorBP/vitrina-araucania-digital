@@ -28,6 +28,8 @@ export function LocalCard({ local }: { local: Seller }) {
           src={local.image}
           alt={"Fotografía de referencia del rubro " + local.sector}
           loading="lazy"
+          decoding="async"
+          fetchPriority="low"
           width="800"
           height="500"
         />

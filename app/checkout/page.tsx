@@ -12,7 +12,7 @@ import {
   ShoppingBag,
   Truck,
 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { groupCart } from "@/components/cart";
 import { ErrorState, useStore } from "@/components/shell";
 import { api } from "@/lib/client";
@@ -31,6 +31,14 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [orders, setOrders] = useState<Order[] | null>(null);
   const token = useRef<CheckoutToken | null>(null);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const prevStep = useRef(0);
+  useEffect(() => {
+    if (prevStep.current !== step) {
+      prevStep.current = step;
+      stepHeadingRef.current?.focus();
+    }
+  }, [step]);
   const groups = groupCart(cart);
   const subtotal = groups.reduce((sum, group) => sum + group.subtotal, 0);
   const fee = groups.reduce(
@@ -152,7 +160,9 @@ export default function CheckoutPage() {
             )}
             {step === 0 && (
               <section className="surface checkout-step">
-                <h2>1. Entrega</h2>
+                <h2 ref={stepHeadingRef} tabIndex={-1}>
+                  1. Entrega
+                </h2>
                 <div className="choices">
                   <label className="choice">
                     <input
@@ -202,7 +212,9 @@ export default function CheckoutPage() {
             )}
             {step === 1 && (
               <section className="surface checkout-step">
-                <h2>2. Pago de prueba</h2>
+                <h2 ref={stepHeadingRef} tabIndex={-1}>
+                  2. Pago de prueba
+                </h2>
                 <div className="payment-intro">
                   <CreditCard size={24} />
                   <div>
@@ -238,7 +250,9 @@ export default function CheckoutPage() {
             )}
             {step === 2 && (
               <section className="surface checkout-step checkout-review">
-                <h2>3. Revisa tu pedido</h2>
+                <h2 ref={stepHeadingRef} tabIndex={-1}>
+                  3. Revisa tu pedido
+                </h2>
                 <dl>
                   <div>
                     <dt>Entrega</dt>
