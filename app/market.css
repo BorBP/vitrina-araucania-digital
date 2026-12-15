@@ -304,6 +304,9 @@
 .market-hero .actions {
   gap: 16px;
 }
+.market-hero picture {
+  display: contents;
+}
 .market-hero img {
   display: block;
   width: 100%;

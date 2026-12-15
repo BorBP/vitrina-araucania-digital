@@ -91,6 +91,27 @@ test("portada, búsqueda y pantalla móvil", async ({ page }) => {
   await screenshot(page, "movil");
 });
 
+test("portada descarga solo la foto que corresponde al ancho de pantalla", async ({
+  page,
+}) => {
+  const photos: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/fotos/portada-")) photos.push(pathname);
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  expect(photos).toEqual(["/fotos/portada-mercado-800.webp"]);
+
+  // Sale de la página para que el cambio de ancho no dispare otra descarga.
+  await page.goto("about:blank");
+  await page.setViewportSize({ width: 1366, height: 768 });
+  photos.length = 0;
+  await page.goto("/", { waitUntil: "networkidle" });
+  expect(photos).toEqual(["/fotos/portada-mercado.webp"]);
+});
+
 test("catálogo con filtros, galería y ficha del local", async ({ page }) => {
   await page.goto("/catalogo");
   await expect(page.getByText("60 piezas encontradas")).toBeVisible();
