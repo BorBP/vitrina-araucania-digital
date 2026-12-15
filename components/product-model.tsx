@@ -44,11 +44,30 @@ export function ProductModel({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const viewer = useRef<ModelViewerElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
   const [supportsAR, setSupportsAR] = useState(false);
+
+  // Mueve el foco al botón de cierre al abrir y lo restaura al cerrar tras el commit.
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      closeButtonRef.current?.focus();
+      return;
+    }
+    if (!wasOpenRef.current) return;
+    wasOpenRef.current = false;
+    triggerRef.current?.focus();
+  }, [open]);
+
+  function closeDialog() {
+    if (dialog.current?.open) dialog.current.close();
+  }
 
   useEffect(() => {
     const element = viewer.current;
@@ -85,6 +104,7 @@ export function ProductModel({
   return (
     <>
       <button
+        ref={triggerRef}
         className="button secondary"
         type="button"
         onClick={() => {
@@ -100,6 +120,16 @@ export function ProductModel({
         className="model-dialog"
         ref={dialog}
         onClose={() => setOpen(false)}
+        onCancel={(event) => {
+          event.preventDefault();
+          closeDialog();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            closeDialog();
+          }
+        }}
         aria-labelledby="model-title"
       >
         {open && (
@@ -112,17 +142,18 @@ export function ProductModel({
                 <h2 id="model-title">{name} en tu espacio</h2>
               </div>
               <button
+                ref={closeButtonRef}
                 className="icon-button"
                 aria-label="Cerrar vista de realidad aumentada"
                 type="button"
-                onClick={() => dialog.current?.close()}
+                onClick={closeDialog}
               >
                 <X size={22} />
               </button>
             </header>
             <div className="model-stage" data-state={status}>
               {status === "error" ? (
-                <img src={image} alt={name} />
+                <img src={image} width={800} height={800} alt={name} />
               ) : (
                 <model-viewer
                   ref={viewer}

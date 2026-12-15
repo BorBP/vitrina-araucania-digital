@@ -73,7 +73,7 @@ export function CartPage() {
                 {group.lines.map(({ product: p, quantity: qty }) => (
                   <div className="cart-line" key={p.id}>
                     <Link href={"/producto/" + p.slug}>
-                      <img src={p.image} alt="" />
+                      <img src={p.image} width={61} height={50} alt="" />
                     </Link>
                     <div>
                       <Link
