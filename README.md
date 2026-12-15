@@ -2,7 +2,9 @@
 
 Marketplace digital para locales de artesanía inspirados en el Mercado Municipal de Temuco. Permite explorar piezas por rubro, filtrar locatarios históricos de muestra, revisar piezas seleccionadas en 3D o realidad aumentada, hacer compras multivendedor con control de stock e idempotencia, administrar un taller y consultar métricas de conversión y segmentación RFM.
 
-El proyecto arranca de inmediato en modo demo local (`npm run dev`, sin variables externas) con 12 locales ficticios (`is_demo = true`), 60 piezas ilustradas y pagos simulados. El esquema de Supabase, el script de restauración ([`scripts/reset-demo.sql`](scripts/reset-demo.sql)) y la configuración para despliegue ya están preparados; el repositorio permanece privado mientras se completa el despliegue en la nube y la autorización escrita del curso o cliente.
+**Demo pública:** [vitrina-araucania.vercel.app](https://vitrina-araucania.vercel.app). Corre en modo demo, con datos de muestra en memoria que se reinician con el servidor.
+
+El proyecto arranca de inmediato en modo demo local (`npm run dev`, sin variables externas) con 12 locales ficticios (`is_demo = true`), 60 piezas ilustradas y pagos simulados. El esquema de Supabase, el script de restauración ([`scripts/reset-demo.sql`](scripts/reset-demo.sql)) y la configuración para despliegue ya están preparados.
 
 ![Portada de Vitrina Araucanía en escritorio](docs/capturas/home.png)
 
@@ -124,7 +126,7 @@ El commit inicial [`02d1c80`](../../commit/02d1c80) fue generado con Codex (`cod
 - El checkout aprueba o rechaza pagos simulados sin conexión real con Webpay ni Mercado Pago; `Stablecoin` figura solo como propuesta conceptual sujeta a evaluación regulatoria.
 - El chat de compras y el borrador de descripciones operan localmente sobre catálogo y plantillas mientras el operador no defina `OPENAI_API_KEY` o `ANTHROPIC_API_KEY`.
 - Los 12 locales (`is_demo = true`), números de puesto, relatos, compras y cuentas de prueba son ficticios y no representan locatarios reales.
-- La publicación en Vercel con un proyecto Supabase exclusivo y el cambio de visibilidad del repositorio quedan pendientes de la autorización escrita del curso o cliente. La estructura de archivos se resume en [`GLOSSARY.md`](GLOSSARY.md).
+- La demo pública en Vercel usa el adaptador en memoria: las cuentas, compras y cambios no persisten. El despliegue con un proyecto Supabase exclusivo sigue pendiente. La estructura de archivos se resume en [`GLOSSARY.md`](GLOSSARY.md).
 
 ## Licencia
 
