@@ -33,9 +33,26 @@ const runtime = globalThis as typeof globalThis & {
   vitrinaData?: MemoryState;
 };
 
-/** La única decisión de modo: con variables de Supabase, Supabase; si no, demo. */
-function openStore(jar: CookieJar): Store {
-  if (url && key) return supabaseStore(url, key, jar);
+// Supabase gratuito se pausa por inactividad: si no responde, la vitrina sigue
+// en modo demo en vez de mostrar errores. Se vuelve a probar cada minuto.
+let health = { ok: false, checkedAt: 0 };
+async function supabaseUp(): Promise<boolean> {
+  if (Date.now() - health.checkedAt < 60_000) return health.ok;
+  const ok = await fetch(`${url}/auth/v1/health`, {
+    headers: { apikey: key! },
+    signal: AbortSignal.timeout(3000),
+  }).then(
+    (r) => r.ok,
+    () => false,
+  );
+  if (!ok) console.warn("Supabase no responde: se usa el modo demo.");
+  health = { ok, checkedAt: Date.now() };
+  return ok;
+}
+
+/** La única decisión de modo: con Supabase configurado y en línea, Supabase; si no, demo. */
+async function openStore(jar: CookieJar): Promise<Store> {
+  if (url && key && (await supabaseUp())) return supabaseStore(url, key, jar);
   const state = (runtime.vitrinaData ??= createMemoryState());
   return memoryStore(
     state,
@@ -47,7 +64,7 @@ function openStore(jar: CookieJar): Store {
 
 export async function context(request: Request) {
   const jar = await cookies();
-  const store = openStore(jar);
+  const store = await openStore(jar);
   const supplied = request.headers.get("x-vitrina-session") ?? "";
   const session = uuidPattern.test(supplied) ? supplied : randomUUID();
   const user: Profile | null = await store.currentUser();
@@ -77,7 +94,7 @@ async function readOnlyServerContext() {
     set: () => {},
     delete: () => {},
   };
-  const store = openStore(readOnlyJar);
+  const store = await openStore(readOnlyJar);
   const user = await store.currentUser();
   const interests = (readOnlyJar.get("va-interests")?.value ?? "")
     .split(",")
